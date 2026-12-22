@@ -1,0 +1,21 @@
+[package]
+name = "excel-draw-core"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = "0.22"
+calamine = {version="0.37",features=["dates"]}
+chrono = {version="0.4", default-features=false, features=["std"]}
+quick-xml = "0.41"
+rust_xlsxwriter = "=0.99.1"
+serde = {version="1",features=["derive"]}
+serde_json = {version="1",features=["float_roundtrip"]}
+thiserror = "2"
+zip = {version="8.6",default-features=false,features=["deflate"]}
+oxc = { version = "=0.152.0", features = ["semantic", "transformer", "codegen"] }
+rquickjs = { version = "0.14", features = ["loader"] }
+anyhow = "1"
+[dev-dependencies]
+tempfile = "3"

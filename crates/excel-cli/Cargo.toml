@@ -1,0 +1,12 @@
+[package]
+name = "excel-draw"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+excel-draw-core = { path = "../excel-core" }
+anyhow = "1"
+serde_json = "1"
+clap = {version = "4", features=["derive"]}
+tempfile = "3"

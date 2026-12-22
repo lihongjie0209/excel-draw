@@ -1,0 +1,3207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:excel-draw:ir:v1",
+  "title": "Excel Draw IR v1",
+  "type": "object",
+  "required": ["version", "workbook"],
+  "properties": {
+    "version": { "const": 1 },
+    "workbook": { "$ref": "#/$defs/workbook" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": "integer" },
+        "column": { "type": "integer" }
+      },
+      "required": ["file", "line", "column"],
+      "additionalProperties": false
+    },
+    "styleColor": {
+      "oneOf": [
+        { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        {
+          "type": "object",
+          "required": ["theme", "shade"],
+          "properties": {
+            "theme": { "type": "integer", "minimum": 0, "maximum": 9 },
+            "shade": { "type": "integer", "minimum": 0, "maximum": 5 }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "workbook": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Workbook" },
+        "props": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string" },
+            "subject": { "type": "string" },
+            "author": { "type": "string" },
+            "keywords": { "type": "string" },
+            "description": { "type": "string" },
+            "category": { "type": "string" },
+            "status": { "type": "string" },
+            "manager": { "type": "string" },
+            "company": { "type": "string" },
+            "hyperlinkBase": { "type": "string" },
+            "codeName": { "type": "string", "minLength": 1, "maxLength": 31 },
+            "theme": { "const": "excel2023" }
+          }
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "prefixItems": [
+            {
+              "properties": {
+                "props": {
+                  "properties": {
+                    "visibility": { "const": "visible" }
+                  }
+                }
+              }
+            }
+          ],
+          "items": { "oneOf": [{ "$ref": "#/$defs/worksheet" }, { "$ref": "#/$defs/chartsheet" }, { "$ref": "#/$defs/definedName" }, { "$ref": "#/$defs/customProperty" }] }
+        }
+      },
+      "additionalProperties": false
+    },
+    "worksheet": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Worksheet" },
+        "props": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "active": { "type": "boolean" },
+            "selected": { "type": "boolean" },
+            "firstTab": { "type": "boolean" },
+            "tabColor": { "$ref": "#/$defs/styleColor" },
+            "codeName": { "type": "string", "minLength": 1, "maxLength": 31 },
+            "visibility": { "enum": ["visible", "hidden", "veryHidden"] },
+            "defaultRowHeightPixels": { "type": "integer", "minimum": 1, "maximum": 545 },
+            "defaultColumnWidthPixels": { "enum": [56, 64, 72, 80, 96, 104, 120] },
+            "autoFit": { "type": "boolean" },
+            "hideUnusedRows": { "type": "boolean" },
+            "showGridlines": { "type": "boolean" },
+            "view": { "enum": ["normal", "pageLayout", "pageBreakPreview"] },
+            "topLeftCell": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "selection": {
+              "type": "object",
+              "required": ["activeCell", "range"],
+              "additionalProperties": false,
+              "properties": {
+                "activeCell": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+                "range": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}(:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6})?$" }
+              }
+            },
+            "printGridlines": { "type": "boolean" },
+            "horizontalPageBreaks": { "type": "array", "maxItems": 1023, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 1048575 } },
+            "verticalPageBreaks": { "type": "array", "maxItems": 1023, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 16383 } },
+            "pageMargins": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "left": { "type": "number", "minimum": 0 },
+                "right": { "type": "number", "minimum": 0 },
+                "top": { "type": "number", "minimum": 0 },
+                "bottom": { "type": "number", "minimum": 0 },
+                "header": { "type": "number", "minimum": 0 },
+                "footer": { "type": "number", "minimum": 0 }
+              }
+            },
+            "printScale": { "type": "integer", "minimum": 10, "maximum": 400 },
+            "fitToPages": {
+              "type": "object",
+              "required": ["width", "height"],
+              "additionalProperties": false,
+              "properties": {
+                "width": { "type": "integer", "minimum": 0, "maximum": 65535 },
+                "height": { "type": "integer", "minimum": 0, "maximum": 65535 }
+              }
+            },
+            "orientation": { "enum": ["portrait", "landscape"] },
+            "paperSize": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "centerHorizontally": { "type": "boolean" },
+            "centerVertically": { "type": "boolean" },
+            "printBlackAndWhite": { "type": "boolean" },
+            "printDraft": { "type": "boolean" },
+            "printHeadings": { "type": "boolean" },
+            "pageOrder": { "enum": ["downThenOver", "overThenDown"] },
+            "printArea": { "type": "string", "minLength": 3 },
+            "repeatRows": { "type": "string", "minLength": 3 },
+            "repeatColumns": { "type": "string", "minLength": 3 },
+            "header": { "type": "string" },
+            "footer": { "type": "string" },
+            "headerFooterScaleWithDoc": { "type": "boolean" },
+            "headerFooterAlignWithPage": { "type": "boolean" },
+            "protection": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "selectLockedCells": { "type": "boolean" },
+                "selectUnlockedCells": { "type": "boolean" },
+                "formatCells": { "type": "boolean" },
+                "formatColumns": { "type": "boolean" },
+                "formatRows": { "type": "boolean" },
+                "insertColumns": { "type": "boolean" },
+                "insertRows": { "type": "boolean" },
+                "insertLinks": { "type": "boolean" },
+                "deleteColumns": { "type": "boolean" },
+                "deleteRows": { "type": "boolean" },
+                "sort": { "type": "boolean" },
+                "useAutoFilter": { "type": "boolean" },
+                "usePivotTables": { "type": "boolean" },
+                "editScenarios": { "type": "boolean" },
+                "editObjects": { "type": "boolean" }
+              }
+            },
+            "zoom": { "type": "integer", "minimum": 10, "maximum": 400 },
+            "rightToLeft": { "type": "boolean" },
+            "summaryBelow": { "type": "boolean" },
+            "summaryRight": { "type": "boolean" },
+            "autoFilter": { "type": "string", "minLength": 5, "maxLength": 25, "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "autoFilterColumns": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["column"],
+                "properties": {
+                  "column": { "type": "integer", "minimum": 0, "maximum": 16383 },
+                  "values": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                  "includeBlanks": { "type": "boolean" },
+                  "customFilters": {
+                    "type": "object",
+                    "required": ["logic", "conditions"],
+                    "properties": {
+                      "logic": { "enum": ["and", "or"] },
+                      "conditions": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "object",
+                          "required": ["value"],
+                          "properties": {
+                            "operator": { "enum": ["lessThan", "notEqual", "greaterThan", "lessThanOrEqual", "greaterThanOrEqual"] },
+                            "value": { "type": "string" }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "conditions": { "maxItems": 1 }
+                          },
+                          "required": ["conditions"]
+                        },
+                        "then": {
+                          "properties": { "logic": { "const": "or" } }
+                        }
+                      }
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "anyOf": [
+                  { "required": ["values"] },
+                  { "required": ["includeBlanks"] },
+                  { "required": ["customFilters"] }
+                ],
+                "not": {
+                  "anyOf": [
+                    { "required": ["customFilters", "values"] },
+                    { "required": ["customFilters", "includeBlanks"] }
+                  ]
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "required": ["includeBlanks"],
+                      "not": { "required": ["values"] }
+                    },
+                    "then": {
+                      "properties": { "includeBlanks": { "const": true } }
+                    }
+                  }
+                ],
+                "additionalProperties": false
+              }
+            },
+            "freezeRows": { "type": "integer", "minimum": 0, "maximum": 1048575 },
+            "freezeColumns": { "type": "integer", "minimum": 0, "maximum": 16383 },
+            "freezeTopLeftCell": { "type": "string", "minLength": 2, "maxLength": 12, "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" }
+          },
+          "allOf": [
+            {
+              "if": {
+                "anyOf": [
+                  { "required": ["freezeRows"] },
+                  { "required": ["freezeColumns"] },
+                  { "required": ["freezeTopLeftCell"] }
+                ]
+              },
+              "then": {
+                "anyOf": [
+                  { "properties": { "freezeRows": { "minimum": 1 } }, "required": ["freezeRows"] },
+                  { "properties": { "freezeColumns": { "minimum": 1 } }, "required": ["freezeColumns"] }
+                ]
+              }
+            },
+            {
+              "if": { "required": ["freezeTopLeftCell"] },
+              "then": {
+                "anyOf": [
+                  { "properties": { "freezeRows": { "minimum": 1 } }, "required": ["freezeRows"] },
+                  { "properties": { "freezeColumns": { "minimum": 1 } }, "required": ["freezeColumns"] }
+                ]
+              }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/definedName" },
+              { "$ref": "#/$defs/column" },
+              { "$ref": "#/$defs/dataValidation" },
+              { "$ref": "#/$defs/conditionalFormat" },
+              { "$ref": "#/$defs/ignoreError" },
+              { "$ref": "#/$defs/table" },
+              { "$ref": "#/$defs/note" },
+              { "$ref": "#/$defs/sparkline" },
+              { "$ref": "#/$defs/sparklineGroup" },
+              { "$ref": "#/$defs/image" },
+              { "$ref": "#/$defs/backgroundImage" },
+              { "$ref": "#/$defs/headerFooterImage" },
+              { "$ref": "#/$defs/chart" },
+              { "$ref": "#/$defs/row" }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "chartsheet": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Chartsheet" },
+        "props": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 31 },
+            "visibility": { "enum": ["visible", "hidden", "veryHidden"] }
+          },
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "$ref": "#/$defs/chart" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "definedName": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "DefinedName" },
+        "props": {
+          "type": "object",
+          "required": ["name", "formula"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "formula": { "type": "string", "minLength": 1 }
+          },
+          "allOf": [
+            { "not": { "required": ["totalLabel", "totalFunction"] } },
+            { "not": { "required": ["totalLabel", "totalFormula"] } },
+            { "not": { "required": ["totalFormula", "totalFunction"] } }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "customProperty": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "CustomProperty" },
+        "props": {
+          "type": "object",
+          "required": ["name", "type", "value"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "type": { "enum": ["string", "integer", "real", "boolean", "dateTime"] },
+            "value": { "type": ["string", "integer", "number", "boolean"] }
+          },
+          "allOf": [
+            { "if": { "properties": { "type": { "const": "string" } } }, "then": { "properties": { "value": { "type": "string" } } } },
+            { "if": { "properties": { "type": { "const": "integer" } } }, "then": { "properties": { "value": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 } } } },
+            { "if": { "properties": { "type": { "const": "real" } } }, "then": { "properties": { "value": { "type": "number" } } } },
+            { "if": { "properties": { "type": { "const": "boolean" } } }, "then": { "properties": { "value": { "type": "boolean" } } } },
+            { "if": { "properties": { "type": { "const": "dateTime" } } }, "then": { "properties": { "value": { "type": "string" } } } }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "column": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Column" },
+        "props": {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "integer", "minimum": 1, "maximum": 16384 },
+            "max": { "type": "integer", "minimum": 1, "maximum": 16384 },
+            "width": { "type": "number", "minimum": 0.05, "maximum": 255.7109375 },
+            "widthPixels": { "type": "integer", "minimum": 1, "maximum": 1790 },
+            "autoFitWidthPixels": { "type": "integer", "minimum": 1, "maximum": 1790 },
+            "hidden": { "type": "boolean" },
+            "collapsed": { "type": "boolean" },
+            "outlineLevel": { "type": "integer", "minimum": 1, "maximum": 7 }
+          },
+          "allOf": [
+            { "$ref": "#/$defs/formatProps" },
+            { "not": { "required": ["width", "widthPixels"] } },
+            { "not": { "required": ["width", "autoFitWidthPixels"] } },
+            { "not": { "required": ["widthPixels", "autoFitWidthPixels"] } }
+          ],
+          "unevaluatedProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "table": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Table" },
+        "props": {
+          "type": "object",
+          "required": ["range", "name"],
+          "properties": {
+            "range": { "type": "string", "minLength": 4, "maxLength": 25, "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "style": { "type": "string", "pattern": "^(TableStyleNone|TableStyleLight([1-9]|1[0-9]|2[01])|TableStyleMedium([1-9]|1[0-9]|2[0-8])|TableStyleDark([1-9]|10|11))$" },
+            "autoFilter": { "type": "boolean" },
+            "autoFilterColumns": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/autoFilterColumn" }
+            },
+            "bandedRows": { "type": "boolean" },
+            "bandedColumns": { "type": "boolean" },
+            "firstColumn": { "type": "boolean" },
+            "lastColumn": { "type": "boolean" },
+            "headerRow": { "type": "boolean" },
+            "totalsRow": { "type": "boolean" },
+            "altText": { "type": "string" },
+            "altTextTitle": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/tableColumn" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "props": { "properties": { "headerRow": { "const": false } }, "required": ["headerRow"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "children": {
+                "minItems": 1,
+                "items": {
+                  "properties": {
+                    "props": {
+                      "required": ["name"],
+                      "not": { "required": ["headerFormat"] }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "props": { "properties": { "autoFilter": { "const": false } }, "required": ["autoFilter"] } },
+            "required": ["props"]
+          },
+          "then": { "properties": { "props": { "not": { "required": ["autoFilterColumns"] } } } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "autoFilterColumn": {
+      "type": "object",
+      "required": ["column"],
+      "properties": {
+        "column": { "type": "integer", "minimum": 0, "maximum": 16383 },
+        "values": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "includeBlanks": { "type": "boolean" },
+        "customFilters": {
+          "type": "object",
+          "required": ["logic", "conditions"],
+          "properties": {
+            "logic": { "enum": ["and", "or"] },
+            "conditions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["value"],
+                "properties": {
+                  "operator": { "enum": ["lessThan", "notEqual", "greaterThan", "lessThanOrEqual", "greaterThanOrEqual"] },
+                  "value": { "type": "string" }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "conditions": { "maxItems": 1 } }, "required": ["conditions"] },
+              "then": { "properties": { "logic": { "const": "or" } } }
+            }
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        { "required": ["values"] },
+        { "required": ["includeBlanks"] },
+        { "required": ["customFilters"] }
+      ],
+      "not": {
+        "anyOf": [
+          { "required": ["customFilters", "values"] },
+          { "required": ["customFilters", "includeBlanks"] }
+        ]
+      },
+      "allOf": [
+        {
+          "if": { "required": ["includeBlanks"], "not": { "required": ["values"] } },
+          "then": { "properties": { "includeBlanks": { "const": true } } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "tableColumn": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "TableColumn" },
+        "props": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "totalLabel": { "type": "string" },
+            "totalFunction": { "type": "string", "enum": ["none", "average", "count", "countNumbers", "max", "min", "sum", "stdDev", "var"] },
+            "totalFormula": { "type": "string", "minLength": 1 },
+            "formula": { "type": "string", "minLength": 1 },
+            "format": { "$ref": "#/$defs/tableColumnFormat" },
+            "headerFormat": {
+              "allOf": [{ "$ref": "#/$defs/formatProps" }],
+              "minProperties": 1,
+              "unevaluatedProperties": false
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["format"],
+                "properties": { "format": { "required": ["script"] } }
+              },
+              "then": {
+                "properties": {
+                  "format": {
+                    "anyOf": [
+                      { "required": ["bold"] },
+                      { "required": ["italic"] },
+                      { "required": ["strikethrough"] },
+                      { "required": ["underline"] },
+                      { "required": ["fontName"] },
+                      { "required": ["fontSize"] },
+                      { "required": ["fontFamily"] },
+                      { "required": ["fontCharset"] },
+                      { "required": ["fontColor"] },
+                      { "required": ["fillColor"] },
+                      { "required": ["fillPattern"] },
+                      { "required": ["fillForegroundColor"] },
+                      { "required": ["fillBackgroundColor"] },
+                      { "required": ["numberFormat"] },
+                      { "required": ["borderTop"] },
+                      { "required": ["borderRight"] },
+                      { "required": ["borderBottom"] },
+                      { "required": ["borderLeft"] },
+                      { "required": ["borderTopColor"] },
+                      { "required": ["borderRightColor"] },
+                      { "required": ["borderBottomColor"] },
+                      { "required": ["borderLeftColor"] },
+                      { "required": ["borderDiagonalType"] }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "tableColumnFormat": {
+      "type": "object",
+      "properties": {
+        "bold": { "const": true },
+        "italic": { "const": true },
+        "strikethrough": { "const": true },
+        "underline": { "enum": ["single", "double", "singleAccounting", "doubleAccounting"] },
+        "script": { "enum": ["superscript", "subscript"] },
+        "fontScheme": { "enum": ["none", "body", "headings"] },
+        "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "fontSize": { "type": "number", "minimum": 1, "maximum": 409 },
+        "fontFamily": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "fontCharset": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "fontColor": { "$ref": "#/$defs/styleColor" },
+        "horizontalAlign": { "enum": ["left", "center", "right", "distributed"] },
+        "verticalAlign": { "enum": ["top", "center", "bottom"] },
+        "wrapText": { "const": true },
+        "fillColor": { "$ref": "#/$defs/styleColor" },
+        "fillPattern": { "enum": ["none", "solid", "mediumGray", "darkGray", "lightGray", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis", "lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "gray125", "gray0625"] },
+        "fillForegroundColor": { "$ref": "#/$defs/styleColor" },
+        "fillBackgroundColor": { "$ref": "#/$defs/styleColor" },
+        "numberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "borderTop": { "$ref": "#/$defs/borderStyle" },
+        "borderRight": { "$ref": "#/$defs/borderStyle" },
+        "borderBottom": { "$ref": "#/$defs/borderStyle" },
+        "borderLeft": { "$ref": "#/$defs/borderStyle" },
+        "borderTopColor": { "$ref": "#/$defs/styleColor" },
+        "borderRightColor": { "$ref": "#/$defs/styleColor" },
+        "borderBottomColor": { "$ref": "#/$defs/styleColor" },
+        "borderLeftColor": { "$ref": "#/$defs/styleColor" },
+        "borderDiagonalType": { "enum": ["up", "down", "upDown"] }
+      },
+      "minProperties": 1,
+      "not": {
+        "anyOf": [
+          { "required": ["fillColor", "fillPattern"] },
+          { "required": ["fillColor", "fillForegroundColor"] },
+          { "required": ["fillColor", "fillBackgroundColor"] },
+          { "required": ["fillForegroundColor"], "not": { "required": ["fillPattern"] } },
+          { "required": ["fillBackgroundColor"], "not": { "required": ["fillPattern"] } },
+          { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillForegroundColor"] },
+          { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillBackgroundColor"] }
+        ]
+      },
+      "additionalProperties": false
+    },
+    "note": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Note" },
+        "props": {
+          "type": "object",
+          "required": ["cell", "text"],
+          "properties": {
+            "cell": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "text": { "type": "string", "maxLength": 32713 },
+            "author": { "type": "string", "maxLength": 52 },
+            "authorPrefix": { "type": "boolean" },
+            "visible": { "type": "boolean" },
+            "width": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+            "height": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+            "backgroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "fontSize": { "type": "number", "minimum": 1, "maximum": 409 },
+            "fontFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "altText": { "type": "string", "maxLength": 255 },
+            "hyperlink": { "type": "string", "minLength": 1, "maxLength": 2080 },
+            "movement": { "const": "moveAndSizeAfter" }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "sparkline": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Sparkline" },
+        "props": {
+          "type": "object",
+          "required": ["cell", "range"],
+          "properties": {
+            "cell": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "range": { "type": "string", "minLength": 3, "maxLength": 255 },
+            "sparklineType": { "enum": ["line", "column", "winLoss"] },
+            "showHighPoint": { "type": "boolean" },
+            "showLowPoint": { "type": "boolean" },
+            "showFirstPoint": { "type": "boolean" },
+            "showLastPoint": { "type": "boolean" },
+            "showNegativePoints": { "type": "boolean" },
+            "showMarkers": { "type": "boolean" },
+            "showAxis": { "type": "boolean" },
+            "showHiddenData": { "type": "boolean" },
+            "rightToLeft": { "type": "boolean" },
+            "showEmptyCellsAs": { "enum": ["gap", "zero", "span"] },
+            "sparklineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "negativePointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "markersColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "firstPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lastPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "highPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lowPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "dateRange": { "type": "string", "minLength": 3, "maxLength": 255 },
+            "lineWeight": { "type": "number", "exclusiveMinimum": 0 },
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "minAxisType": { "enum": ["individual", "group", "custom"] },
+            "maxAxisType": { "enum": ["individual", "group", "custom"] },
+            "style": { "type": "integer", "minimum": 1, "maximum": 36 }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "sparklineGroup": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "SparklineGroup" },
+        "props": {
+          "type": "object",
+          "required": ["cells", "range"],
+          "properties": {
+            "cells": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "range": { "type": "string", "minLength": 5, "maxLength": 255 },
+            "sparklineType": { "enum": ["line", "column", "winLoss"] },
+            "dataRowOrder": { "type": "boolean" },
+            "showHighPoint": { "type": "boolean" },
+            "showLowPoint": { "type": "boolean" },
+            "showFirstPoint": { "type": "boolean" },
+            "showLastPoint": { "type": "boolean" },
+            "showNegativePoints": { "type": "boolean" },
+            "showMarkers": { "type": "boolean" },
+            "showAxis": { "type": "boolean" },
+            "showHiddenData": { "type": "boolean" },
+            "rightToLeft": { "type": "boolean" },
+            "showEmptyCellsAs": { "enum": ["gap", "zero", "span"] },
+            "sparklineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "negativePointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "markersColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "firstPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lastPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "highPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lowPointColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lineWeight": { "type": "number", "exclusiveMinimum": 0 },
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "minAxisType": { "enum": ["individual", "group", "custom"] },
+            "maxAxisType": { "enum": ["individual", "group", "custom"] },
+            "dateRange": { "type": "string", "minLength": 3, "maxLength": 255 },
+            "style": { "type": "integer", "minimum": 1, "maximum": 36 }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "chart": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Chart" },
+        "props": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["area", "areaStacked", "areaPercentStacked", "column", "columnStacked", "columnPercentStacked", "bar", "barStacked", "barPercentStacked", "line", "lineStacked", "linePercentStacked", "radar", "radarWithMarkers", "radarFilled", "scatter", "scatterWithLines", "scatterWithLinesAndMarkers", "scatterWithSmoothLines", "scatterWithSmoothLinesAndMarkers", "stock", "pie", "doughnut"] },
+            "cell": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "altText": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "decorative": { "type": "boolean" },
+            "movement": { "enum": ["moveAndSize", "moveOnly", "fixed"] },
+            "upBarColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "downBarColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "upBarTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "downBarTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "upBarLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "upBarLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "upBarLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "upBarLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "upBarLineHidden": { "type": "boolean" },
+            "downBarLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "downBarLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "downBarLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "downBarLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "downBarLineHidden": { "type": "boolean" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "titleFormula": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^[^!=]+![\\$]?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "xAxisTitle": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "xAxisTitleFormula": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^[^!=]+![\\$]?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "yAxisTitle": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "yAxisTitleFormula": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^[^!=]+![\\$]?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "x2AxisTitle": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "y2AxisTitle": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "xAxisTitleFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "xAxisTitleFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "yAxisTitleFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "yAxisTitleFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "xAxisTitleLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "xAxisTitleLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "xAxisTitleLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "xAxisTitleLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "yAxisTitleLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "yAxisTitleLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "yAxisTitleLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "yAxisTitleLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "xAxisTitleFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "xAxisTitleFontBold": { "type": "boolean" },
+            "xAxisTitleFontItalic": { "type": "boolean" },
+            "xAxisTitleFontUnderline": { "type": "boolean" },
+            "xAxisTitleFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "xAxisTitleFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "xAxisTitleFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "xAxisTitleFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "xAxisTitleFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "yAxisTitleFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "yAxisTitleFontBold": { "type": "boolean" },
+            "yAxisTitleFontItalic": { "type": "boolean" },
+            "yAxisTitleFontUnderline": { "type": "boolean" },
+            "yAxisTitleFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "yAxisTitleFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "yAxisTitleFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "yAxisTitleFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "yAxisTitleFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "xAxisNumberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "yAxisNumberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "x2AxisNumberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "y2AxisNumberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "secondaryValueAxisMin": { "type": "number" },
+            "secondaryValueAxisMax": { "type": "number" },
+            "secondaryValueAxisMajorUnit": { "type": "number", "exclusiveMinimum": 0 },
+            "secondaryValueAxisMinorUnit": { "type": "number", "exclusiveMinimum": 0 },
+            "secondaryValueAxisLogBase": { "type": "integer", "minimum": 2, "maximum": 1000 },
+            "secondaryValueAxisReversed": { "type": "boolean" },
+            "secondaryValueAxisDisplayUnit": { "enum": ["hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions"] },
+            "secondaryValueAxisDisplayUnitLabel": { "type": "boolean" },
+            "x2AxisDisplayUnit": { "enum": ["hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions"] },
+            "x2AxisDisplayUnitLabel": { "type": "boolean" },
+            "y2AxisDisplayUnit": { "enum": ["hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions"] },
+            "y2AxisDisplayUnitLabel": { "type": "boolean" },
+            "x2AxisReversed": { "type": "boolean" },
+            "y2AxisReversed": { "type": "boolean" },
+            "x2AxisMajorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "x2AxisMinorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "y2AxisMajorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "y2AxisMinorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "x2AxisLabelPosition": { "enum": ["nextTo", "high", "low", "none"] },
+            "y2AxisLabelPosition": { "enum": ["nextTo", "high", "low", "none"] },
+            "x2AxisHidden": { "type": "boolean" },
+            "y2AxisHidden": { "type": "boolean" },
+            "secondaryCategoryAxisLabelInterval": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "secondaryCategoryAxisTickInterval": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "xAxisMajorUnit": { "type": "number", "exclusiveMinimum": 0 },
+            "xAxisMinorUnit": { "type": "number", "exclusiveMinimum": 0 },
+            "yAxisMin": { "type": "number" },
+            "yAxisMax": { "type": "number" },
+            "xAxisMin": { "type": "number" },
+            "xAxisMax": { "type": "number" },
+            "xAxisLogBase": { "type": "integer", "minimum": 2, "maximum": 1000 },
+            "yAxisLogBase": { "type": "integer", "minimum": 2, "maximum": 1000 },
+            "valueAxisReversed": { "type": "boolean" },
+            "xAxisReversed": { "type": "boolean" },
+            "yAxisReversed": { "type": "boolean" },
+            "categoryAxisLabelInterval": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "categoryAxisTickInterval": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "horizontalAxisMajorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "horizontalAxisMinorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "verticalAxisMajorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "verticalAxisMinorTickType": { "enum": ["cross", "inside", "outside", "none"] },
+            "horizontalAxisLabelPosition": { "enum": ["nextTo", "high", "low", "none"] },
+            "verticalAxisLabelPosition": { "enum": ["nextTo", "high", "low", "none"] },
+            "categoryAxisLabelAlignment": { "enum": ["center", "left", "right"] },
+            "categoryAxisOnTickMarks": { "type": "boolean" },
+            "categoryAxisType": { "enum": ["category", "date"] },
+            "categoryAxisMajorTimeUnit": { "enum": ["days", "months", "years"] },
+            "categoryAxisMinorTimeUnit": { "enum": ["days", "months", "years"] },
+            "categoryAxisMinDate": { "type": "string", "minLength": 10, "maxLength": 23 },
+            "categoryAxisMaxDate": { "type": "string", "minLength": 10, "maxLength": 23 },
+            "horizontalAxisHidden": { "type": "boolean" },
+            "verticalAxisHidden": { "type": "boolean" },
+            "yAxisMajorUnit": { "type": "number", "exclusiveMinimum": 0 },
+            "yAxisMinorUnit": { "type": "number", "exclusiveMinimum": 0 },
+            "valueAxisDisplayUnit": { "enum": ["hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions"] },
+            "valueAxisDisplayUnitLabel": { "type": "boolean" },
+            "xAxisDisplayUnit": { "enum": ["hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions"] },
+            "xAxisDisplayUnitLabel": { "type": "boolean" },
+            "yAxisDisplayUnit": { "enum": ["hundreds", "thousands", "tenThousands", "hundredThousands", "millions", "tenMillions", "hundredMillions", "billions", "trillions"] },
+            "yAxisDisplayUnitLabel": { "type": "boolean" },
+            "dropLines": { "type": "boolean" },
+            "dropLinesColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "dropLinesWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "dropLinesDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "dropLinesTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "dropLinesHidden": { "type": "boolean" },
+            "showHiddenData": { "type": "boolean" },
+            "emptyCellsAs": { "enum": ["gap", "zero", "span"] },
+            "showNaAsEmptyCell": { "type": "boolean" },
+            "horizontalAxisMajorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "horizontalAxisMinorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "verticalAxisMajorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "verticalAxisMinorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "x2AxisMajorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "x2AxisMinorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "y2AxisMajorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "y2AxisMinorGridlines": { "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/chartGridlineStyle" }] },
+            "showLegend": { "type": "boolean" },
+            "autoTitleDeleted": { "type": "boolean" },
+            "titleOverlay": { "type": "boolean" },
+            "titleFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "titleFontBold": { "type": "boolean" },
+            "titleFontItalic": { "type": "boolean" },
+            "titleFontUnderline": { "type": "boolean" },
+            "titleFontRotation": {
+              "oneOf": [
+                { "type": "integer", "minimum": -90, "maximum": 90 },
+                { "enum": [270, 271] }
+              ]
+            },
+            "titleFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "titleFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "titleFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "titleFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "titleFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "titleFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "titleLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "titleLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "titleLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "titleLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "legendFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "legendFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "legendLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "legendLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "legendLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "legendLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "legendLineHidden": { "type": "boolean" },
+            "legendFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "legendFontBold": { "type": "boolean" },
+            "legendFontItalic": { "type": "boolean" },
+            "legendFontUnderline": { "type": "boolean" },
+            "legendFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "legendFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "legendFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "legendFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "legendFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "xAxisLabelFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "xAxisLabelFontBold": { "type": "boolean" },
+            "xAxisLabelFontItalic": { "type": "boolean" },
+            "xAxisLabelFontUnderline": { "type": "boolean" },
+            "xAxisLabelFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "xAxisLabelFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "xAxisLabelFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "xAxisLabelFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "xAxisLabelFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "yAxisLabelFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "yAxisLabelFontBold": { "type": "boolean" },
+            "yAxisLabelFontItalic": { "type": "boolean" },
+            "yAxisLabelFontUnderline": { "type": "boolean" },
+            "yAxisLabelFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "yAxisLabelFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "yAxisLabelFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "yAxisLabelFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "yAxisLabelFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "x2AxisLabelFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "x2AxisLabelFontBold": { "type": "boolean" },
+            "x2AxisLabelFontItalic": { "type": "boolean" },
+            "x2AxisLabelFontUnderline": { "type": "boolean" },
+            "x2AxisLabelFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "x2AxisLabelFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "x2AxisLabelFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "x2AxisLabelFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "x2AxisLabelFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "y2AxisLabelFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "y2AxisLabelFontBold": { "type": "boolean" },
+            "y2AxisLabelFontItalic": { "type": "boolean" },
+            "y2AxisLabelFontUnderline": { "type": "boolean" },
+            "y2AxisLabelFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "y2AxisLabelFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "y2AxisLabelFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "y2AxisLabelFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "y2AxisLabelFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "titleLayout": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "xAxisTitleLayout": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "yAxisTitleLayout": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "chartAreaFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "chartAreaFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "chartAreaLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "chartAreaLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "chartAreaLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "chartAreaLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "plotAreaFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "plotAreaFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "plotAreaLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "plotAreaLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "plotAreaLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "plotAreaLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "plotAreaLayout": {
+              "type": "object",
+              "required": ["x", "y", "width", "height"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "legendOverlay": { "type": "boolean" },
+            "legendDeletedEntries": { "type": "array", "uniqueItems": true, "items": { "type": "integer", "minimum": 0, "maximum": 1048575 } },
+            "legendPosition": { "enum": ["right", "left", "top", "bottom", "topRight"] },
+            "legendLayout": {
+              "type": "object",
+              "required": ["x", "y", "width", "height"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 },
+                "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "holeSize": { "type": "integer", "minimum": 10, "maximum": 90 },
+            "firstSliceAngle": { "type": "integer", "minimum": 0, "maximum": 360 },
+            "style": { "type": "integer", "minimum": 1, "maximum": 48 },
+            "xAxisCrossing": { "oneOf": [{ "enum": ["automatic", "min", "max"] }, { "type": "number" }] },
+            "yAxisCrossing": { "oneOf": [{ "enum": ["automatic", "min", "max"] }, { "type": "number" }] },
+            "x2AxisCrossing": { "oneOf": [{ "enum": ["automatic", "min", "max"] }, { "type": "number" }] },
+            "y2AxisCrossing": { "oneOf": [{ "enum": ["automatic", "min", "max"] }, { "type": "number" }] },
+            "width": { "type": "integer", "minimum": 1, "maximum": 1790 },
+            "height": { "type": "integer", "minimum": 1, "maximum": 1790 }
+          },
+          "not": { "required": ["title", "titleFormula"] },
+          "allOf": [
+            {
+              "not": {
+                "anyOf": [
+                  { "required": ["xAxisTitle", "xAxisTitleFormula"] },
+                  { "required": ["yAxisTitle", "yAxisTitleFormula"] }
+                ]
+              }
+            },
+            {
+              "if": { "required": ["xAxisTitleFormula"] },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["xAxisTitleLayout"] },
+                    { "required": ["xAxisTitleFillColor"] },
+                    { "required": ["xAxisTitleFillTransparency"] },
+                    { "required": ["xAxisTitleLineColor"] },
+                    { "required": ["xAxisTitleLineWidth"] },
+                    { "required": ["xAxisTitleLineDash"] },
+                    { "required": ["xAxisTitleLineTransparency"] },
+                    { "required": ["xAxisTitleFontSize"] },
+                    { "required": ["xAxisTitleFontBold"] },
+                    { "required": ["xAxisTitleFontItalic"] },
+                    { "required": ["xAxisTitleFontUnderline"] },
+                    { "required": ["xAxisTitleFontColor"] },
+                    { "required": ["xAxisTitleFontName"] },
+                    { "required": ["xAxisTitleFontPitchFamily"] },
+                    { "required": ["xAxisTitleFontCharset"] },
+                    { "required": ["xAxisTitleFontRotation"] }
+                  ]
+                }
+              }
+            },
+            {
+              "if": { "required": ["yAxisTitleFormula"] },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["yAxisTitleLayout"] },
+                    { "required": ["yAxisTitleFillColor"] },
+                    { "required": ["yAxisTitleFillTransparency"] },
+                    { "required": ["yAxisTitleLineColor"] },
+                    { "required": ["yAxisTitleLineWidth"] },
+                    { "required": ["yAxisTitleLineDash"] },
+                    { "required": ["yAxisTitleLineTransparency"] },
+                    { "required": ["yAxisTitleFontSize"] },
+                    { "required": ["yAxisTitleFontBold"] },
+                    { "required": ["yAxisTitleFontItalic"] },
+                    { "required": ["yAxisTitleFontUnderline"] },
+                    { "required": ["yAxisTitleFontColor"] },
+                    { "required": ["yAxisTitleFontName"] },
+                    { "required": ["yAxisTitleFontPitchFamily"] },
+                    { "required": ["yAxisTitleFontCharset"] },
+                    { "required": ["yAxisTitleFontRotation"] }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": { "autoTitleDeleted": { "const": true } },
+                "required": ["autoTitleDeleted"]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["title"] },
+                    { "required": ["titleFormula"] }
+                  ]
+                }
+              }
+            }
+          ],
+          "dependentRequired": {
+            "titleLayout": ["title"],
+            "xAxisTitleLayout": ["xAxisTitle"],
+            "yAxisTitleLayout": ["yAxisTitle"],
+            "titleFontSize": ["title"],
+            "titleFontBold": ["title"],
+            "titleFontItalic": ["title"],
+            "titleFontUnderline": ["title"],
+            "titleFontRotation": ["title"],
+            "titleFontColor": ["title"],
+            "titleFontName": ["title"],
+            "titleFontPitchFamily": ["title"],
+            "titleFontCharset": ["title"],
+            "titleFillColor": ["title"],
+            "titleLineColor": ["title"],
+            "titleLineWidth": ["title"],
+            "titleLineDash": ["title"],
+            "titleLineTransparency": ["title", "titleLineColor"],
+            "chartAreaFillTransparency": ["chartAreaFillColor"],
+            "plotAreaFillTransparency": ["plotAreaFillColor"],
+            "chartAreaLineTransparency": ["chartAreaLineColor"],
+            "plotAreaLineTransparency": ["plotAreaLineColor"],
+            "upBarTransparency": ["upBarColor"],
+            "downBarTransparency": ["downBarColor"],
+            "upBarLineTransparency": ["upBarLineColor"],
+            "downBarLineTransparency": ["downBarLineColor"],
+            "xAxisTitleFontSize": ["xAxisTitle"],
+            "xAxisTitleFontBold": ["xAxisTitle"],
+            "xAxisTitleFontItalic": ["xAxisTitle"],
+            "xAxisTitleFontUnderline": ["xAxisTitle"],
+            "xAxisTitleFontColor": ["xAxisTitle"],
+            "xAxisTitleFontName": ["xAxisTitle"],
+            "xAxisTitleFontPitchFamily": ["xAxisTitle"],
+            "xAxisTitleFontCharset": ["xAxisTitle"],
+            "xAxisTitleFontRotation": ["xAxisTitle"],
+            "xAxisTitleFillColor": ["xAxisTitle"],
+            "xAxisTitleFillTransparency": ["xAxisTitle", "xAxisTitleFillColor"],
+            "xAxisTitleLineColor": ["xAxisTitle"],
+            "xAxisTitleLineWidth": ["xAxisTitle"],
+            "xAxisTitleLineDash": ["xAxisTitle"],
+            "xAxisTitleLineTransparency": ["xAxisTitle", "xAxisTitleLineColor"],
+            "yAxisTitleFontSize": ["yAxisTitle"],
+            "yAxisTitleFontBold": ["yAxisTitle"],
+            "yAxisTitleFontItalic": ["yAxisTitle"],
+            "yAxisTitleFontUnderline": ["yAxisTitle"],
+            "yAxisTitleFontColor": ["yAxisTitle"],
+            "yAxisTitleFontName": ["yAxisTitle"],
+            "yAxisTitleFontPitchFamily": ["yAxisTitle"],
+            "yAxisTitleFontCharset": ["yAxisTitle"],
+            "yAxisTitleFontRotation": ["yAxisTitle"],
+            "yAxisTitleFillColor": ["yAxisTitle"],
+            "yAxisTitleFillTransparency": ["yAxisTitle", "yAxisTitleFillColor"],
+            "titleFillTransparency": ["title", "titleFillColor"],
+            "legendFillTransparency": ["legendFillColor"],
+            "legendLineTransparency": ["legendLineColor"],
+            "yAxisTitleLineColor": ["yAxisTitle"],
+            "yAxisTitleLineWidth": ["yAxisTitle"],
+            "yAxisTitleLineDash": ["yAxisTitle"],
+            "yAxisTitleLineTransparency": ["yAxisTitle", "yAxisTitleLineColor"]
+          },
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/chartSeries" },
+              { "$ref": "#/$defs/chartDataTable" }
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "props": {
+                "anyOf": [
+                  { "required": ["upBarColor"] },
+                  { "required": ["downBarColor"] }
+                ]
+              }
+            },
+            "required": ["props"]
+          },
+          "then": {
+            "properties": {
+              "props": { "properties": { "type": { "const": "stock" } } },
+              "children": { "minItems": 4 }
+            }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "altText": { "type": "string" }, "decorative": { "const": true } },
+                "required": ["altText", "decorative"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showLegend": { "const": false } },
+                "required": ["showLegend"],
+                "anyOf": [
+                  { "required": ["legendFontSize"] },
+                  { "required": ["legendFontBold"] },
+                  { "required": ["legendFontItalic"] },
+                  { "required": ["legendFontUnderline"] },
+                  { "required": ["legendFontColor"] },
+                  { "required": ["legendFontName"] },
+                  { "required": ["legendFontPitchFamily"] },
+                  { "required": ["legendFontCharset"] },
+                  { "required": ["legendFontRotation"] }
+                ]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "props": {
+                "properties": { "legendLineHidden": { "const": true } },
+                "required": ["legendLineHidden"]
+              }
+            },
+            "required": ["props"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["legendLineColor"] },
+                    { "required": ["legendLineTransparency"] }
+                  ]
+                },
+                "properties": {
+                  "legendLineDash": { "enum": ["solid"] },
+                  "showLegend": { "not": { "const": false } },
+                  "legendOverlay": { "not": { "const": true } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": {
+                  "legendOverlay": { "const": true }
+                },
+                "required": ["legendOverlay"],
+                "anyOf": [
+                  { "required": ["legendLineColor"] },
+                  { "required": ["legendLineWidth"] },
+                  { "required": ["legendLineDash"] },
+                  { "required": ["legendLineTransparency"] }
+                ]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": {
+                  "showLegend": { "const": false }
+                },
+                "required": ["showLegend"],
+                "anyOf": [
+                  { "required": ["legendLineColor"] },
+                  { "required": ["legendLineWidth"] },
+                  { "required": ["legendLineDash"] },
+                  { "required": ["legendLineTransparency"] }
+                ]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": {
+                  "legendFillColor": { "type": "string" },
+                  "legendOverlay": { "const": true }
+                },
+                "required": ["legendFillColor", "legendOverlay"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": {
+                  "legendFillColor": { "type": "string" },
+                  "showLegend": { "const": false }
+                },
+                "required": ["legendFillColor", "showLegend"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": {
+                  "legendFillTransparency": { "type": "integer" },
+                  "legendOverlay": { "const": true }
+                },
+                "required": ["legendFillTransparency", "legendOverlay"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": {
+                  "legendFillTransparency": { "type": "integer" },
+                  "showLegend": { "const": false }
+                },
+                "required": ["legendFillTransparency", "showLegend"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "dropLines": { "const": true } }, "required": ["dropLines"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "properties": { "type": { "enum": ["area", "areaStacked", "areaPercentStacked", "line", "lineStacked", "linePercentStacked", "stock"] } } } } }
+        },
+        {
+          "if": {
+            "properties": {
+              "props": {
+                "anyOf": [
+                  { "required": ["dropLinesColor"] },
+                  { "required": ["dropLinesWidth"] },
+                  { "required": ["dropLinesDash"] },
+                  { "required": ["dropLinesTransparency"] },
+                  { "required": ["dropLinesHidden"] }
+                ]
+              }
+            },
+            "required": ["props"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "required": ["dropLines"],
+                "properties": {
+                  "dropLines": { "const": true },
+                  "type": { "enum": ["area", "areaStacked", "areaPercentStacked", "line", "lineStacked", "linePercentStacked", "stock"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "required": ["dropLinesTransparency"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "required": ["dropLinesColor"] } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "dropLinesHidden": { "const": true } }, "required": ["dropLinesHidden"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "not": { "anyOf": [{ "required": ["dropLinesColor"] }, { "required": ["dropLinesTransparency"] }] },
+                "properties": { "dropLinesDash": { "enum": ["solid"] } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "required": ["valueAxisDisplayUnitLabel"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "required": ["valueAxisDisplayUnit"] } } }
+        },
+        { "if": { "properties": { "props": { "required": ["secondaryValueAxisDisplayUnitLabel"] } }, "required": ["props"] }, "then": { "properties": { "props": { "required": ["secondaryValueAxisDisplayUnit"] } } } },
+        { "if": { "properties": { "props": { "required": ["secondaryValueAxisDisplayUnit"] } }, "required": ["props"] }, "then": { "properties": { "props": { "properties": { "type": { "enum": ["area", "areaStacked", "areaPercentStacked", "column", "columnStacked", "columnPercentStacked", "line", "lineStacked", "linePercentStacked"] } } } } } },
+        { "if": { "properties": { "props": { "required": ["x2AxisDisplayUnitLabel"] } }, "required": ["props"] }, "then": { "properties": { "props": { "required": ["x2AxisDisplayUnit"] } } } },
+        { "if": { "properties": { "props": { "required": ["y2AxisDisplayUnitLabel"] } }, "required": ["props"] }, "then": { "properties": { "props": { "required": ["y2AxisDisplayUnit"] } } } },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["pie", "doughnut"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "not": { "anyOf": [{ "required": ["secondaryValueAxisDisplayUnit"] }, { "required": ["secondaryValueAxisDisplayUnitLabel"] }, { "required": ["x2AxisDisplayUnit"] }, { "required": ["x2AxisDisplayUnitLabel"] }, { "required": ["y2AxisDisplayUnit"] }, { "required": ["y2AxisDisplayUnitLabel"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["bar", "barStacked", "barPercentStacked"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": { "not": { "anyOf": [{ "required": ["secondaryValueAxisMin"] }, { "required": ["secondaryValueAxisMax"] }, { "required": ["secondaryValueAxisMajorUnit"] }, { "required": ["secondaryValueAxisMinorUnit"] }, { "required": ["secondaryValueAxisLogBase"] }, { "required": ["secondaryValueAxisReversed"] }, { "required": ["secondaryValueAxisDisplayUnit"] }, { "required": ["secondaryValueAxisDisplayUnitLabel"] }] } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["pie", "doughnut"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "children": { "maxItems": 2 },
+              "props": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["xAxisTitle"] },
+                    { "required": ["yAxisTitle"] },
+                    { "required": ["xAxisTitleLayout"] },
+                    { "required": ["yAxisTitleLayout"] },
+                    { "required": ["xAxisLabelFontSize"] },
+                    { "required": ["xAxisLabelFontBold"] },
+                    { "required": ["xAxisLabelFontItalic"] },
+                    { "required": ["xAxisLabelFontUnderline"] },
+                    { "required": ["xAxisLabelFontColor"] },
+                    { "required": ["xAxisLabelFontName"] },
+                    { "required": ["xAxisLabelFontPitchFamily"] },
+                    { "required": ["xAxisLabelFontCharset"] },
+                    { "required": ["xAxisLabelFontRotation"] },
+                    { "required": ["yAxisLabelFontSize"] },
+                    { "required": ["yAxisLabelFontBold"] },
+                    { "required": ["yAxisLabelFontItalic"] },
+                    { "required": ["yAxisLabelFontUnderline"] },
+                    { "required": ["yAxisLabelFontColor"] },
+                    { "required": ["yAxisLabelFontName"] },
+                    { "required": ["yAxisLabelFontPitchFamily"] },
+                    { "required": ["yAxisLabelFontCharset"] },
+                    { "required": ["yAxisLabelFontRotation"] },
+                    { "required": ["x2AxisLabelFontSize"] },
+                    { "required": ["x2AxisLabelFontBold"] },
+                    { "required": ["x2AxisLabelFontItalic"] },
+                    { "required": ["x2AxisLabelFontUnderline"] },
+                    { "required": ["x2AxisLabelFontColor"] },
+                    { "required": ["x2AxisLabelFontName"] },
+                    { "required": ["x2AxisLabelFontPitchFamily"] },
+                    { "required": ["x2AxisLabelFontCharset"] },
+                    { "required": ["x2AxisLabelFontRotation"] },
+                    { "required": ["y2AxisLabelFontSize"] },
+                    { "required": ["y2AxisLabelFontBold"] },
+                    { "required": ["y2AxisLabelFontItalic"] },
+                    { "required": ["y2AxisLabelFontUnderline"] },
+                    { "required": ["y2AxisLabelFontColor"] },
+                    { "required": ["y2AxisLabelFontName"] },
+                    { "required": ["y2AxisLabelFontPitchFamily"] },
+                    { "required": ["y2AxisLabelFontCharset"] },
+                    { "required": ["y2AxisLabelFontRotation"] },
+                    { "required": ["xAxisNumberFormat"] },
+                    { "required": ["yAxisNumberFormat"] },
+                    { "required": ["x2AxisNumberFormat"] },
+                    { "required": ["y2AxisNumberFormat"] },
+                    { "required": ["x2AxisTitle"] },
+                    { "required": ["y2AxisTitle"] },
+                    { "required": ["secondaryValueAxisMin"] },
+                    { "required": ["secondaryValueAxisMax"] },
+                    { "required": ["secondaryValueAxisMajorUnit"] },
+                    { "required": ["secondaryValueAxisMinorUnit"] },
+                    { "required": ["secondaryValueAxisLogBase"] },
+                    { "required": ["secondaryValueAxisReversed"] },
+                    { "required": ["xAxisMin"] },
+                    { "required": ["xAxisMax"] },
+                    { "required": ["xAxisMajorUnit"] },
+                    { "required": ["xAxisMinorUnit"] },
+                    { "required": ["yAxisMin"] },
+                    { "required": ["yAxisMax"] },
+                    { "required": ["yAxisMajorUnit"] },
+                    { "required": ["yAxisMinorUnit"] },
+                    { "required": ["xAxisLogBase"] },
+                    { "required": ["yAxisLogBase"] },
+                    { "required": ["valueAxisReversed"] },
+                    { "required": ["categoryAxisLabelInterval"] },
+                    { "required": ["categoryAxisTickInterval"] },
+                    { "required": ["horizontalAxisMajorTickType"] },
+                    { "required": ["horizontalAxisMinorTickType"] },
+                    { "required": ["verticalAxisMajorTickType"] },
+                    { "required": ["verticalAxisMinorTickType"] },
+                    { "required": ["x2AxisMajorTickType"] },
+                    { "required": ["x2AxisMinorTickType"] },
+                    { "required": ["y2AxisMajorTickType"] },
+                    { "required": ["y2AxisMinorTickType"] },
+                    { "required": ["horizontalAxisLabelPosition"] },
+                    { "required": ["verticalAxisLabelPosition"] },
+                    { "required": ["x2AxisLabelPosition"] },
+                    { "required": ["y2AxisLabelPosition"] },
+                    { "required": ["x2AxisHidden"] },
+                    { "required": ["y2AxisHidden"] },
+                    { "required": ["secondaryCategoryAxisLabelInterval"] },
+                    { "required": ["secondaryCategoryAxisTickInterval"] },
+                    { "required": ["categoryAxisLabelAlignment"] },
+                    { "required": ["categoryAxisOnTickMarks"] },
+                    { "required": ["categoryAxisType"] },
+                    { "required": ["categoryAxisMajorTimeUnit"] },
+                    { "required": ["categoryAxisMinorTimeUnit"] },
+                    { "required": ["categoryAxisMinDate"] },
+                    { "required": ["categoryAxisMaxDate"] },
+                    { "required": ["xAxisCrossing"] },
+                    { "required": ["yAxisCrossing"] },
+                    { "required": ["horizontalAxisHidden"] },
+                    { "required": ["verticalAxisHidden"] },
+                    { "required": ["valueAxisDisplayUnit"] },
+                    { "required": ["valueAxisDisplayUnitLabel"] },
+                    { "required": ["secondaryValueAxisDisplayUnit"] },
+                    { "required": ["secondaryValueAxisDisplayUnitLabel"] },
+                    { "required": ["horizontalAxisMajorGridlines"] },
+                    { "required": ["horizontalAxisMinorGridlines"] },
+                    { "required": ["verticalAxisMajorGridlines"] },
+                    { "required": ["verticalAxisMinorGridlines"] },
+                    { "required": ["x2AxisMajorGridlines"] },
+                    { "required": ["x2AxisMinorGridlines"] },
+                    { "required": ["y2AxisMajorGridlines"] },
+                    { "required": ["y2AxisMinorGridlines"] },
+                    { "required": ["x2AxisCrossing"] },
+                    { "required": ["y2AxisCrossing"] }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["scatter", "scatterWithLines", "scatterWithLinesAndMarkers", "scatterWithSmoothLines", "scatterWithSmoothLinesAndMarkers"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": { "not": { "anyOf": [{ "required": ["categoryAxisLabelAlignment"] }, { "required": ["categoryAxisOnTickMarks"] }, { "required": ["categoryAxisType"] }, { "required": ["categoryAxisMajorTimeUnit"] }, { "required": ["categoryAxisMinorTimeUnit"] }, { "required": ["categoryAxisMinDate"] }, { "required": ["categoryAxisMaxDate"] }, { "required": ["secondaryCategoryAxisLabelInterval"] }, { "required": ["secondaryCategoryAxisTickInterval"] }] } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["scatter", "scatterWithLines", "scatterWithLinesAndMarkers", "scatterWithSmoothLines", "scatterWithSmoothLinesAndMarkers"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["valueAxisReversed"] },
+                    { "required": ["valueAxisDisplayUnit"] },
+                    { "required": ["valueAxisDisplayUnitLabel"] },
+                    { "required": ["categoryAxisLabelInterval"] },
+                    { "required": ["categoryAxisTickInterval"] },
+                    { "required": ["secondaryCategoryAxisLabelInterval"] },
+                    { "required": ["secondaryCategoryAxisTickInterval"] }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "not": { "enum": ["scatter", "scatterWithLines", "scatterWithLinesAndMarkers", "scatterWithSmoothLines", "scatterWithSmoothLinesAndMarkers"] } } }, "required": ["type"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "not": { "anyOf": [{ "required": ["xAxisMin"] }, { "required": ["xAxisMax"] }, { "required": ["xAxisMajorUnit"] }, { "required": ["xAxisMinorUnit"] }, { "required": ["xAxisLogBase"] }, { "required": ["xAxisReversed"] }, { "required": ["yAxisReversed"] }, { "required": ["xAxisDisplayUnit"] }, { "required": ["xAxisDisplayUnitLabel"] }, { "required": ["yAxisDisplayUnit"] }, { "required": ["yAxisDisplayUnitLabel"] }, { "required": ["x2AxisReversed"] }, { "required": ["y2AxisReversed"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "not": { "enum": ["scatter", "scatterWithLines", "scatterWithLinesAndMarkers", "scatterWithSmoothLines", "scatterWithSmoothLinesAndMarkers"] } }, "required": ["type"] } }, "required": ["props"] } },
+          "then": { "properties": { "props": { "not": { "anyOf": [{ "required": ["x2AxisDisplayUnit"] }, { "required": ["x2AxisDisplayUnitLabel"] }, { "required": ["y2AxisDisplayUnit"] }, { "required": ["y2AxisDisplayUnitLabel"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "not": { "enum": ["pie", "doughnut"] } } }, "required": ["type"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "children": {
+                "items": { "properties": { "props": { "not": { "required": ["showPercentage"] } } } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["pie", "doughnut"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "children": {
+                "items": {
+                  "properties": {
+                    "props": {
+                      "not": {
+                        "properties": { "deleteFromLegend": { "const": true } },
+                        "required": ["deleteFromLegend"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showLegend": { "const": false } },
+                "required": ["showLegend"],
+                "anyOf": [
+                  { "required": ["legendPosition"] },
+                  { "required": ["legendLayout"] },
+                  {
+                    "properties": {
+                      "legendDeletedEntries": { "minItems": 1 }
+                    },
+                    "required": ["legendDeletedEntries"]
+                  }
+                ]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "autoTitleDeleted": { "const": true } },
+                "required": ["autoTitleDeleted", "title"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "titleOverlay": { "const": true } },
+                "required": ["titleOverlay"],
+                "not": { "required": ["title"] }
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "props": {
+                "anyOf": [
+                  { "required": ["categoryAxisMajorTimeUnit"] },
+                  { "required": ["categoryAxisMinorTimeUnit"] },
+                  { "required": ["categoryAxisMinDate"] },
+                  { "required": ["categoryAxisMaxDate"] }
+                ]
+              }
+            },
+            "required": ["props"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "properties": { "categoryAxisType": { "const": "date" } },
+                "required": ["categoryAxisType"]
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showLegend": { "const": false } },
+                "required": ["showLegend"]
+              },
+              "children": {
+                "contains": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "type": { "const": "Series" },
+                        "props": {
+                          "properties": { "deleteFromLegend": { "const": true } },
+                          "required": ["deleteFromLegend"]
+                        }
+                      },
+                      "required": ["type", "props"]
+                    },
+                    {
+                      "properties": {
+                        "type": { "const": "Series" },
+                        "children": {
+                          "contains": {
+                            "properties": {
+                              "type": { "const": "Trendline" },
+                              "props": {
+                                "properties": { "deleteFromLegend": { "const": true } },
+                                "required": ["deleteFromLegend"]
+                              }
+                            },
+                            "required": ["type", "props"]
+                          }
+                        }
+                      },
+                      "required": ["type", "children"]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": ["props", "children"]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Image" },
+        "props": {
+          "type": "object",
+          "required": ["cell", "data"],
+          "properties": {
+            "cell": { "type": "string", "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "width": { "type": "integer", "minimum": 1, "maximum": 1790 },
+            "height": { "type": "integer", "minimum": 1, "maximum": 1790 },
+            "fit": { "enum": ["stretch", "contain", "containCenter"] },
+            "data": { "type": "string", "pattern": "^data:image/(png|jpeg|gif|bmp);base64,[A-Za-z0-9+/]+={0,2}$" },
+            "altText": { "type": "string", "maxLength": 255 },
+            "decorative": { "type": "boolean" },
+            "offsetX": { "type": "integer", "minimum": 0, "maximum": 1790 },
+            "offsetY": { "type": "integer", "minimum": 0, "maximum": 1790 },
+            "movement": { "enum": ["moveAndSize", "moveOnly", "fixed"] }
+          },
+          "allOf": [
+            {
+              "if": { "required": ["fit"] },
+              "then": {
+                "not": { "anyOf": [
+                  { "required": ["width"] },
+                  { "required": ["height"] },
+                  { "required": ["offsetX"] },
+                  { "required": ["offsetY"] }
+                ] }
+              },
+              "else": { "required": ["width", "height"] }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "backgroundImage": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "BackgroundImage" },
+        "props": {
+          "type": "object",
+          "required": ["data"],
+          "properties": {
+            "data": { "type": "string", "pattern": "^data:image/(png|jpeg|gif|bmp);base64,[A-Za-z0-9+/]+={0,2}$" }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "headerFooterImage": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "enum": ["HeaderImage", "FooterImage"] },
+        "props": {
+          "type": "object",
+          "required": ["position", "data"],
+          "properties": {
+            "position": { "enum": ["left", "center", "right"] },
+            "data": { "type": "string", "pattern": "^data:image/(png|jpeg|gif|bmp);base64,[A-Za-z0-9+/]+={0,2}$" }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "chartSeries": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Series" },
+        "props": {
+          "type": "object",
+          "required": ["values"],
+          "properties": {
+            "values": { "type": "string", "minLength": 1 },
+            "categories": { "type": "string", "minLength": 1 },
+            "name": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "showValue": { "type": "boolean" },
+            "showCategoryName": { "type": "boolean" },
+            "showXValue": { "type": "boolean" },
+            "showYValue": { "type": "boolean" },
+            "showSeriesName": { "type": "boolean" },
+            "showPercentage": { "type": "boolean" },
+            "deleteFromLegend": { "type": "boolean" },
+            "secondaryAxis": { "type": "boolean" },
+            "smooth": { "type": "boolean" },
+            "invertIfNegative": { "type": "boolean" },
+            "invertIfNegativeColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelPosition": { "enum": ["center", "right", "left", "above", "below", "insideBase", "insideEnd", "outsideEnd", "bestFit"] },
+            "showLegendKey": { "type": "boolean" },
+            "showLeaderLines": { "type": "boolean" },
+            "labelSeparator": { "enum": ["comma", "semicolon", "period", "space", "newline"] },
+            "labelNumberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "customLabels": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  { "type": "string", "minLength": 1 },
+                  { "type": "null" }
+                ]
+              },
+              "contains": { "type": "string", "minLength": 1 },
+              "minContains": 1
+            },
+            "pointLabels": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^(0|[1-9][0-9]{0,5}|10[0-3][0-9]{4}|104[0-7][0-9]{3}|1048[0-4][0-9]{2}|10485[0-6][0-9]|104857[0-5])$"
+              },
+              "patternProperties": {
+                "^(0|[1-9][0-9]*)$": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": "string", "minLength": 1, "maxLength": 255 },
+                    "hidden": { "type": "boolean" },
+                    "showValue": { "type": "boolean" },
+                    "showCategoryName": { "type": "boolean" },
+                    "showSeriesName": { "type": "boolean" },
+                    "showPercentage": { "type": "boolean" },
+                    "showLegendKey": { "type": "boolean" },
+                    "showLeaderLines": { "type": "boolean" },
+                    "position": { "enum": ["center", "right", "left", "above", "below", "insideBase", "insideEnd", "outsideEnd", "bestFit"] },
+                    "separator": { "enum": ["comma", "semicolon", "period", "space", "newline"] },
+                    "numberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+                    "fontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+                    "fontBold": { "type": "boolean" },
+                    "fontItalic": { "type": "boolean" },
+                    "fontUnderline": { "type": "boolean" },
+                    "fontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+                    "fontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+                    "fontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+                    "fontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+                    "fillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "fillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+                    "lineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "lineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+                    "lineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+                    "lineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+                    "lineHidden": { "type": "boolean" }
+                  },
+                  "dependentRequired": { "fillTransparency": ["fillColor"], "lineTransparency": ["lineColor"] },
+                  "allOf": [{
+                    "if": { "properties": { "hidden": { "const": true } }, "required": ["hidden"] },
+                    "then": { "maxProperties": 1 }
+                  }],
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "labelFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "labelFontBold": { "type": "boolean" },
+            "labelFontItalic": { "type": "boolean" },
+            "labelFontUnderline": { "type": "boolean" },
+            "labelFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "labelFontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "labelFontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "labelFontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "labelFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "labelLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "labelLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "labelLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "labelLineHidden": { "type": "boolean" },
+            "fillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "fillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "fillPattern": {
+              "type": "object",
+              "required": ["pattern"],
+              "properties": {
+                "pattern": { "enum": ["pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90", "ltDnDiag", "ltUpDiag", "dkDnDiag", "dkUpDiag", "wdDnDiag", "wdUpDiag", "ltVert", "ltHorz", "narVert", "narHorz", "dkVert", "dkHorz", "dashDnDiag", "dashUpDiag", "dashHorz", "dashVert", "smConfetti", "lgConfetti", "zigZag", "wave", "diagBrick", "horzBrick", "weave", "plaid", "divot", "dotGrid", "dotDmnd", "shingle", "trellis", "sphere", "smGrid", "lgGrid", "smCheck", "lgCheck", "openDmnd", "solidDmnd"] },
+                "foregroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                "backgroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+              },
+              "additionalProperties": false
+            },
+            "fillGradient": {
+              "type": "object",
+              "required": ["stops"],
+              "properties": {
+                "type": { "enum": ["linear", "radial", "rectangular", "path"] },
+                "angle": { "type": "integer", "minimum": 0, "maximum": 359 },
+                "stops": {
+                  "type": "array", "minItems": 2, "maxItems": 10,
+                  "items": {
+                    "type": "object", "required": ["color", "position"],
+                    "properties": {
+                      "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                      "position": { "type": "integer", "minimum": 0, "maximum": 100 }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "fillHidden": { "const": true },
+            "markerType": { "enum": ["automatic", "square", "diamond", "triangle", "x", "star", "shortDash", "longDash", "circle", "plusSign", "none"] },
+            "markerSize": { "type": "integer", "minimum": 2, "maximum": 72 },
+            "markerFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "markerFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "markerFillGradient": {
+              "type": "object",
+              "required": ["stops"],
+              "properties": {
+                "type": { "enum": ["linear", "radial", "rectangular", "path"] },
+                "angle": { "type": "integer", "minimum": 0, "maximum": 359 },
+                "stops": {
+                  "type": "array", "minItems": 2, "maxItems": 10,
+                  "items": {
+                    "type": "object", "required": ["color", "position"],
+                    "properties": {
+                      "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                      "position": { "type": "integer", "minimum": 0, "maximum": 100 }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "markerFillPattern": {
+              "type": "object",
+              "required": ["pattern"],
+              "properties": {
+                "pattern": { "enum": ["pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90", "ltDnDiag", "ltUpDiag", "dkDnDiag", "dkUpDiag", "wdDnDiag", "wdUpDiag", "ltVert", "ltHorz", "narVert", "narHorz", "dkVert", "dkHorz", "dashDnDiag", "dashUpDiag", "dashHorz", "dashVert", "smConfetti", "lgConfetti", "zigZag", "wave", "diagBrick", "horzBrick", "weave", "plaid", "divot", "dotGrid", "dotDmnd", "shingle", "trellis", "sphere", "smGrid", "lgGrid", "smCheck", "lgCheck", "openDmnd", "solidDmnd"] },
+                "foregroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                "backgroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+              },
+              "additionalProperties": false
+            },
+            "markerLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "markerLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "markerLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "markerLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "markerLineHidden": { "type": "boolean" },
+            "lineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "lineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "lineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "lineHidden": { "type": "boolean" },
+            "pointColors": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^(0|[1-9][0-9]{0,5}|10[0-3][0-9]{4}|104[0-7][0-9]{3}|1048[0-4][0-9]{2}|10485[0-6][0-9]|104857[0-5])$"
+              },
+              "patternProperties": {
+                "^(0|[1-9][0-9]*)$": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+              },
+              "additionalProperties": false
+            },
+            "pointColorTransparencies": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^(0|[1-9][0-9]{0,5}|10[0-3][0-9]{4}|104[0-7][0-9]{3}|1048[0-4][0-9]{2}|10485[0-6][0-9]|104857[0-5])$"
+              },
+              "patternProperties": {
+                "^(0|[1-9][0-9]*)$": { "type": "integer", "minimum": 0, "maximum": 100 }
+              },
+              "additionalProperties": false
+            },
+            "pointLines": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^(0|[1-9][0-9]{0,5}|10[0-3][0-9]{4}|104[0-7][0-9]{3}|1048[0-4][0-9]{2}|10485[0-6][0-9]|104857[0-5])$"
+              },
+              "patternProperties": {
+                "^(0|[1-9][0-9]*)$": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "properties": {
+                    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "width": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+                    "dash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+                    "transparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+                    "hidden": { "type": "boolean" }
+                  },
+                  "dependentRequired": { "transparency": ["color"] },
+                  "allOf": [{
+                    "if": { "properties": { "hidden": { "const": true } }, "required": ["hidden"] },
+                    "then": { "maxProperties": 1 }
+                  }],
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "pointPatterns": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^(0|[1-9][0-9]{0,5}|10[0-3][0-9]{4}|104[0-7][0-9]{3}|1048[0-4][0-9]{2}|10485[0-6][0-9]|104857[0-5])$"
+              },
+              "patternProperties": {
+                "^(0|[1-9][0-9]*)$": {
+                  "type": "object",
+                  "required": ["pattern"],
+                  "properties": {
+                    "pattern": { "enum": ["pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90", "ltDnDiag", "ltUpDiag", "dkDnDiag", "dkUpDiag", "wdDnDiag", "wdUpDiag", "ltVert", "ltHorz", "narVert", "narHorz", "dkVert", "dkHorz", "dashDnDiag", "dashUpDiag", "dashHorz", "dashVert", "smConfetti", "lgConfetti", "zigZag", "wave", "diagBrick", "horzBrick", "weave", "plaid", "divot", "dotGrid", "dotDmnd", "shingle", "trellis", "sphere", "smGrid", "lgGrid", "smCheck", "lgCheck", "openDmnd", "solidDmnd"] },
+                    "foregroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                    "backgroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "pointGradients": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "pattern": "^(0|[1-9][0-9]{0,5}|10[0-3][0-9]{4}|104[0-7][0-9]{3}|1048[0-4][0-9]{2}|10485[0-6][0-9]|104857[0-5])$" },
+              "patternProperties": {
+                "^(0|[1-9][0-9]*)$": {
+                  "type": "object",
+                  "required": ["stops"],
+                  "properties": {
+                    "type": { "enum": ["linear", "radial", "rectangular", "path"] },
+                    "angle": { "type": "integer", "minimum": 0, "maximum": 359 },
+                    "stops": {
+                      "type": "array", "minItems": 2, "maxItems": 10,
+                      "items": {
+                        "type": "object", "required": ["color", "position"],
+                        "properties": {
+                          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                          "position": { "type": "integer", "minimum": 0, "maximum": 100 }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "pointFillHidden": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "integer", "minimum": 0, "maximum": 1048575 }
+            },
+            "gap": { "type": "integer", "minimum": 0, "maximum": 500 },
+            "overlap": { "type": "integer", "minimum": -100, "maximum": 100 }
+          },
+          "dependentRequired": { "labelFillTransparency": ["labelFillColor"], "labelLineTransparency": ["labelLineColor"], "fillTransparency": ["fillColor"] },
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/chartErrorBars" },
+              { "$ref": "#/$defs/chartTrendline" }
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "not": {
+            "properties": {
+              "props": { "required": ["name", "title"] }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["invertIfNegative", "invertIfNegativeColor"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillColor", "fillPattern"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillColor", "fillGradient"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillColor", "fillHidden"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillTransparency", "fillPattern"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillTransparency", "fillGradient"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillTransparency", "fillHidden"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillPattern", "fillGradient"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillPattern", "fillHidden"] } }, "required": ["props"] }
+        },
+        {
+          "not": { "properties": { "props": { "required": ["fillGradient", "fillHidden"] } }, "required": ["props"] }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "required": ["markerFillColor", "markerFillGradient"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "required": ["markerFillTransparency", "markerFillGradient"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "required": ["markerFillColor", "markerFillPattern"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "required": ["markerFillTransparency", "markerFillPattern"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "required": ["markerFillGradient", "markerFillPattern"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showValue": { "const": true }, "showYValue": { "const": false } },
+                "required": ["showValue", "showYValue"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showValue": { "const": false }, "showYValue": { "const": true } },
+                "required": ["showValue", "showYValue"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showCategoryName": { "const": true }, "showXValue": { "const": false } },
+                "required": ["showCategoryName", "showXValue"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "props": {
+                "properties": { "showCategoryName": { "const": false }, "showXValue": { "const": true } },
+                "required": ["showCategoryName", "showXValue"]
+              }
+            },
+            "required": ["props"]
+          }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "labelLineHidden": { "const": true } }, "required": ["labelLineHidden"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "not": { "anyOf": [{ "required": ["labelLineColor"] }, { "required": ["labelLineTransparency"] }] },
+                "properties": { "labelLineDash": { "enum": ["solid"] } }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "chartDataTable": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "ChartDataTable" },
+        "props": {
+          "type": "object",
+          "properties": {
+            "showHorizontalBorders": { "type": "boolean" },
+            "showVerticalBorders": { "type": "boolean" },
+            "showOutlineBorders": { "type": "boolean" },
+            "showLegendKeys": { "type": "boolean" },
+            "fontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "fontBold": { "type": "boolean" },
+            "fontItalic": { "type": "boolean" },
+            "fontUnderline": { "type": "boolean" },
+            "fontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "fontPitchFamily": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "fontCharset": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "fontRotation": { "oneOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "enum": [270, 271] }] },
+            "fontRightToLeft": { "type": "boolean" },
+            "fillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "fillHidden": { "type": "boolean" },
+            "fillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "fillPattern": { "enum": ["pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90", "ltDnDiag", "ltUpDiag", "dkDnDiag", "dkUpDiag", "wdDnDiag", "wdUpDiag", "ltVert", "ltHorz", "narVert", "narHorz", "dkVert", "dkHorz", "dashDnDiag", "dashUpDiag", "dashHorz", "dashVert", "smConfetti", "lgConfetti", "zigZag", "wave", "diagBrick", "horzBrick", "weave", "plaid", "divot", "dotGrid", "dotDmnd", "shingle", "trellis", "sphere", "smGrid", "lgGrid", "smCheck", "lgCheck", "openDmnd", "solidDmnd"] },
+            "fillForegroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "fillBackgroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "lineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "lineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "lineHidden": { "type": "boolean" }
+          },
+          "dependentRequired": { "fillTransparency": ["fillColor"], "fillForegroundColor": ["fillPattern"], "fillBackgroundColor": ["fillPattern"], "lineTransparency": ["lineColor"] },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "props": { "anyOf": [{ "required": ["fillPattern"] }, { "required": ["fillForegroundColor"] }, { "required": ["fillBackgroundColor"] }] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "not": { "anyOf": [{ "required": ["fillColor"] }, { "required": ["fillTransparency"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "fillHidden": { "const": true } }, "required": ["fillHidden"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "not": { "anyOf": [{ "required": ["fillColor"] }, { "required": ["fillTransparency"] }, { "required": ["fillPattern"] }, { "required": ["fillForegroundColor"] }, { "required": ["fillBackgroundColor"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "lineHidden": { "const": true } }, "required": ["lineHidden"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "not": { "anyOf": [{ "required": ["lineColor"] }, { "required": ["lineTransparency"] }] },
+                "properties": { "lineDash": { "enum": ["solid"] } }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "chartGridlineStyle": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "width": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+        "dash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+        "transparency": { "type": "integer", "minimum": 0, "maximum": 100 }
+      },
+      "dependentRequired": { "transparency": ["color"] },
+      "additionalProperties": false
+    },
+    "chartErrorBars": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "ErrorBars" },
+        "props": {
+          "type": "object",
+          "required": ["axis", "type"],
+          "properties": {
+            "axis": { "enum": ["x", "y"] },
+            "type": { "enum": ["standardError", "fixedValue", "percentage", "standardDeviation", "custom"] },
+            "value": { "type": "number" },
+            "plusRange": { "type": "string", "minLength": 1 },
+            "minusRange": { "type": "string", "minLength": 1 },
+            "direction": { "enum": ["both", "minus", "plus"] },
+            "endCap": { "type": "boolean" },
+            "lineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "lineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "lineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 }
+          },
+          "dependentRequired": { "lineTransparency": ["lineColor"] },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "const": "standardError" } }, "required": ["type"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "not": { "anyOf": [{ "required": ["value"] }, { "required": ["plusRange"] }, { "required": ["minusRange"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "enum": ["fixedValue", "percentage", "standardDeviation"] } }, "required": ["type"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "required": ["value"], "not": { "anyOf": [{ "required": ["plusRange"] }, { "required": ["minusRange"] }] } } } }
+        },
+        {
+          "if": { "properties": { "props": { "properties": { "type": { "const": "custom" } }, "required": ["type"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "required": ["plusRange", "minusRange"], "not": { "required": ["value"] } } } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "chartTrendline": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Trendline" },
+        "props": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["linear", "exponential", "logarithmic", "polynomial", "power", "movingAverage"] },
+            "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "labelFontSize": { "type": "number", "minimum": 1, "maximum": 4000 },
+            "labelFontBold": { "type": "boolean" },
+            "labelFontItalic": { "type": "boolean" },
+            "labelFontUnderline": { "type": "boolean" },
+            "labelFontColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelFontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "labelFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelFillTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "labelLineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "labelLineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "labelLineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "labelLineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "labelLineHidden": { "type": "boolean" },
+            "order": { "type": "integer", "minimum": 2, "maximum": 5 },
+            "period": { "type": "integer", "minimum": 2, "maximum": 3 },
+            "forward": { "type": "number", "minimum": 0 },
+            "backward": { "type": "number", "minimum": 0 },
+            "intercept": { "type": "number" },
+            "deleteFromLegend": { "type": "boolean" },
+            "displayEquation": { "type": "boolean" },
+            "displayRSquared": { "type": "boolean" },
+            "lineColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "lineWidth": { "type": "number", "minimum": 0.25, "maximum": 1584, "multipleOf": 0.25 },
+            "lineDash": { "enum": ["solid", "roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] },
+            "lineTransparency": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "lineHidden": { "type": "boolean" }
+          },
+          "dependentRequired": {
+            "labelFillTransparency": ["labelFillColor"],
+            "labelLineTransparency": ["labelLineColor"]
+          },
+          "allOf": [
+            {
+              "if": { "anyOf": [
+                { "required": ["labelFontSize"] }, { "required": ["labelFontBold"] },
+                { "required": ["labelFontItalic"] }, { "required": ["labelFontUnderline"] },
+                { "required": ["labelFontColor"] }, { "required": ["labelFontName"] },
+                { "required": ["labelFillColor"] }, { "required": ["labelFillTransparency"] },
+                { "required": ["labelLineColor"] }, { "required": ["labelLineWidth"] },
+                { "required": ["labelLineDash"] }, { "required": ["labelLineTransparency"] },
+                { "required": ["labelLineHidden"] }
+              ] },
+              "then": { "properties": { "displayEquation": { "const": true } }, "required": ["displayEquation"] }
+            },
+            {
+              "if": { "properties": { "labelLineHidden": { "const": true } }, "required": ["labelLineHidden"] },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    { "required": ["labelLineColor"] },
+                    { "required": ["labelLineTransparency"] },
+                    { "properties": { "labelLineDash": { "enum": ["roundDot", "squareDot", "dash", "dashDot", "longDash", "longDashDot", "longDashDotDot"] } }, "required": ["labelLineDash"] }
+                  ]
+                }
+              }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "ignoreError": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "IgnoreError" },
+        "props": {
+          "type": "object",
+          "required": ["range", "errorType"],
+          "properties": {
+            "range": { "type": "string", "minLength": 1, "maxLength": 25 },
+            "errorType": { "enum": ["numberStoredAsText", "evalError", "formula", "emptyCellReference", "formulaRange", "listDataValidation", "TwoDigitTextYear", "unlockedFormula", "calculatedColumn"] }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "dataValidation": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "DataValidation" },
+        "props": {
+          "type": "object",
+          "required": ["range", "type"],
+          "properties": {
+            "range": { "type": "string", "minLength": 4, "maxLength": 25, "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "type": { "enum": ["any", "list", "whole", "decimal", "date", "time", "textLength", "custom"] },
+            "source": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "formula1": { "type": "string", "minLength": 1, "maxLength": 8192 },
+            "formula2": { "type": "string", "minLength": 1, "maxLength": 8192 },
+            "operator": { "enum": ["between", "notBetween", "equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"] },
+            "allowBlank": { "type": "boolean" },
+            "showDropDown": { "type": "boolean" },
+            "showInputMessage": { "type": "boolean" },
+            "showErrorMessage": { "type": "boolean" },
+            "inputTitle": { "type": "string", "maxLength": 32 },
+            "inputMessage": { "type": "string", "maxLength": 255 },
+            "errorTitle": { "type": "string", "maxLength": 32 },
+            "errorMessage": { "type": "string", "maxLength": 255 },
+            "errorStyle": { "enum": ["stop", "warning", "information"] }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "type": { "const": "any" } }, "required": ["type"] },
+              "then": {
+                "not": { "anyOf": [{ "required": ["source"] }, { "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["operator"] }] },
+                "properties": { "errorStyle": { "const": "stop" } }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "list" } }, "required": ["type"] },
+              "then": {
+                "required": ["source"],
+                "not": { "anyOf": [{ "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["operator"] }] }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "custom" } }, "required": ["type"] },
+              "then": {
+                "required": ["formula1"],
+                "not": { "anyOf": [{ "required": ["source"] }, { "required": ["formula2"] }, { "required": ["operator"] }] }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "enum": ["whole", "decimal", "date", "time", "textLength"] } }, "required": ["type"] },
+              "then": {
+                "required": ["formula1"],
+                "not": { "required": ["source"] }
+              }
+            },
+            {
+              "if": { "properties": { "operator": { "enum": ["between", "notBetween"] } }, "required": ["operator"] },
+              "then": { "required": ["formula2"] }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "conditionalFormat": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "ConditionalFormat" },
+        "props": {
+          "type": "object",
+          "required": ["range", "type"],
+          "properties": {
+            "range": { "type": "string", "minLength": 4, "maxLength": 25, "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "type": { "enum": ["colorScale2", "colorScale3", "cellIs", "formula", "text", "dataBar", "iconSet", "top10", "average", "date", "blank", "error", "duplicate"] },
+            "stopIfTrue": { "type": "boolean" },
+            "minColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "midColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "maxColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "minType": { "enum": ["automatic", "min", "max", "number", "percent", "percentile", "formula"] },
+            "midType": { "enum": ["min", "max", "number", "percent", "percentile", "formula"] },
+            "maxType": { "enum": ["automatic", "min", "max", "number", "percent", "percentile", "formula"] },
+            "minValue": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1, "maxLength": 8192 }] },
+            "midValue": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1, "maxLength": 8192 }] },
+            "maxValue": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1, "maxLength": 8192 }] },
+            "operator": { "enum": ["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual", "between", "notBetween", "containsText", "notContains", "beginsWith", "endsWith"] },
+            "rule": { "enum": ["top", "bottom", "topPercent", "bottomPercent", "aboveAverage", "belowAverage", "equalOrAboveAverage", "equalOrBelowAverage", "oneStdDevAbove", "oneStdDevBelow", "twoStdDevAbove", "twoStdDevBelow", "threeStdDevAbove", "threeStdDevBelow", "yesterday", "today", "tomorrow", "last7Days", "lastWeek", "thisWeek", "nextWeek", "lastMonth", "thisMonth", "nextMonth", "blank", "nonBlank", "error", "nonError", "duplicate", "unique"] },
+            "rank": { "type": "integer", "minimum": 1, "maximum": 1000 },
+            "text": { "type": "string", "maxLength": 255, "pattern": "^[^\\\"]*$" },
+            "formula1": { "type": "string", "minLength": 1, "maxLength": 8192 },
+            "formula2": { "type": "string", "minLength": 1, "maxLength": 8192 },
+            "bold": { "type": "boolean", "const": true },
+            "italic": { "type": "boolean", "const": true },
+            "strikethrough": { "type": "boolean", "const": true },
+            "underline": { "enum": ["single", "double", "singleAccounting", "doubleAccounting"] },
+            "script": { "enum": ["superscript", "subscript"] },
+            "fontColor": { "$ref": "#/$defs/styleColor" },
+            "fillColor": { "$ref": "#/$defs/styleColor" },
+            "fillPattern": { "enum": ["none", "solid", "mediumGray", "darkGray", "lightGray", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis", "lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "gray125", "gray0625"] },
+            "fillForegroundColor": { "$ref": "#/$defs/styleColor" },
+            "fillBackgroundColor": { "$ref": "#/$defs/styleColor" },
+            "numberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "borderTop": { "enum": ["thin", "medium", "dashed", "dotted", "thick", "double", "hair", "mediumDashed", "dashDot", "mediumDashDot", "dashDotDot", "mediumDashDotDot", "slantDashDot"] },
+            "borderRight": { "enum": ["thin", "medium", "dashed", "dotted", "thick", "double", "hair", "mediumDashed", "dashDot", "mediumDashDot", "dashDotDot", "mediumDashDotDot", "slantDashDot"] },
+            "borderBottom": { "enum": ["thin", "medium", "dashed", "dotted", "thick", "double", "hair", "mediumDashed", "dashDot", "mediumDashDot", "dashDotDot", "mediumDashDotDot", "slantDashDot"] },
+            "borderLeft": { "enum": ["thin", "medium", "dashed", "dotted", "thick", "double", "hair", "mediumDashed", "dashDot", "mediumDashDot", "dashDotDot", "mediumDashDotDot", "slantDashDot"] },
+            "borderTopColor": { "$ref": "#/$defs/styleColor" },
+            "borderRightColor": { "$ref": "#/$defs/styleColor" },
+            "borderBottomColor": { "$ref": "#/$defs/styleColor" },
+            "borderLeftColor": { "$ref": "#/$defs/styleColor" },
+            "barOnly": { "type": "boolean" },
+            "solidFill": { "type": "boolean" },
+            "border": { "type": "boolean" },
+            "direction": { "enum": ["context", "leftToRight", "rightToLeft"] },
+            "axisPosition": { "enum": ["automatic", "midpoint", "none"] },
+            "borderColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "negativeFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "negativeBorderColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "axisColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "iconType": { "enum": ["threeArrows", "threeArrowsGray", "threeFlags", "threeTrafficLights", "threeTrafficLightsWithRim", "threeSigns", "threeSymbolsCircled", "threeSymbols", "threeStars", "threeTriangles", "fourArrows", "fourArrowsGray", "fourRedToBlack", "fourHistograms", "fourTrafficLights", "fiveArrows", "fiveArrowsGray", "fiveHistograms", "fiveQuadrants", "fiveBoxes"] },
+            "reverse": { "type": "boolean" },
+            "showIconsOnly": { "type": "boolean" },
+            "icons": {
+              "type": "array", "minItems": 3, "maxItems": 5,
+              "items": {
+                "type": "object", "required": ["type", "value"],
+                "properties": {
+                  "type": { "enum": ["number", "percent", "percentile", "formula"] },
+                  "value": { "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1, "maxLength": 8192 }] },
+                  "greaterThan": { "type": "boolean" },
+                  "iconType": { "enum": ["threeArrows", "threeArrowsGray", "threeFlags", "threeTrafficLights", "threeTrafficLightsWithRim", "threeSigns", "threeSymbolsCircled", "threeSymbols", "threeStars", "threeTriangles", "fourArrows", "fourArrowsGray", "fourRedToBlack", "fourHistograms", "fourTrafficLights", "fiveArrows", "fiveArrowsGray", "fiveHistograms", "fiveQuadrants", "fiveBoxes"] },
+                  "iconIndex": { "type": "integer", "minimum": 0, "maximum": 4 },
+                  "noIcon": { "const": true }
+                },
+                "additionalProperties": false,
+                "allOf": [
+                  { "if": { "properties": { "type": { "const": "formula" } }, "required": ["type"] }, "then": { "properties": { "value": { "type": "string" } } } },
+                  { "if": { "properties": { "type": { "enum": ["number", "percent", "percentile"] } }, "required": ["type"] }, "then": { "properties": { "value": { "type": "number" } } } },
+                  { "if": { "properties": { "iconType": { "enum": ["threeArrows", "threeArrowsGray", "threeFlags", "threeTrafficLights", "threeTrafficLightsWithRim", "threeSigns", "threeSymbolsCircled", "threeSymbols", "threeStars", "threeTriangles", "fourArrows", "fourArrowsGray", "fourRedToBlack", "fourHistograms", "fourTrafficLights", "fiveArrows", "fiveArrowsGray", "fiveHistograms", "fiveQuadrants", "fiveBoxes"] } }, "required": ["iconType"] }, "then": { "required": ["iconIndex"] } },
+                  { "if": { "properties": { "noIcon": { "const": true } }, "required": ["noIcon"] }, "then": { "not": { "anyOf": [{ "required": ["iconType"] }, { "required": ["iconIndex"] }] } } }
+                ]
+              }
+            }
+          },
+          "allOf": [
+            {
+              "not": {
+                "anyOf": [
+                  { "required": ["fillColor", "fillPattern"] },
+                  { "required": ["fillColor", "fillForegroundColor"] },
+                  { "required": ["fillColor", "fillBackgroundColor"] },
+                  { "required": ["fillForegroundColor"], "not": { "required": ["fillPattern"] } },
+                  { "required": ["fillBackgroundColor"], "not": { "required": ["fillPattern"] } },
+                  { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillForegroundColor"] },
+                  { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillBackgroundColor"] }
+                ]
+              }
+            },
+            {
+              "if": { "properties": { "type": { "enum": ["colorScale2", "colorScale3"] } }, "required": ["type"] },
+              "then": {
+                "required": ["minColor", "maxColor"],
+                "not": { "anyOf": [{ "required": ["fillPattern"] }, { "required": ["fillForegroundColor"] }, { "required": ["fillBackgroundColor"] }] }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "colorScale3" } }, "required": ["type"] },
+              "then": { "required": ["midColor"] }
+            },
+            {
+              "if": { "properties": { "type": { "const": "cellIs" } }, "required": ["type"] },
+              "then": {
+                "required": ["operator", "formula1"],
+                "not": { "anyOf": [
+                  { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] },
+                  { "required": ["minType"] }, { "required": ["midType"] }, { "required": ["maxType"] },
+                  { "required": ["minValue"] }, { "required": ["midValue"] }, { "required": ["maxValue"] }
+                ] },
+                "anyOf": [
+                  { "required": ["bold"] },
+                  { "required": ["italic"] },
+                  { "required": ["fontColor"] },
+                  { "required": ["fillColor"] },
+                  { "required": ["fillPattern"] },
+                  { "required": ["fillForegroundColor"] },
+                  { "required": ["fillBackgroundColor"] }
+                ]
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "formula" } }, "required": ["type"] },
+              "then": {
+                "required": ["formula1"],
+                "not": { "anyOf": [
+                  { "required": ["operator"] }, { "required": ["formula2"] },
+                  { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] },
+                  { "required": ["minType"] }, { "required": ["midType"] }, { "required": ["maxType"] },
+                  { "required": ["minValue"] }, { "required": ["midValue"] }, { "required": ["maxValue"] }
+                ] },
+                "anyOf": [
+                  { "required": ["bold"] },
+                  { "required": ["italic"] },
+                  { "required": ["fontColor"] },
+                  { "required": ["fillColor"] },
+                  { "required": ["fillPattern"] },
+                  { "required": ["fillForegroundColor"] },
+                  { "required": ["fillBackgroundColor"] }
+                ]
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "text" } }, "required": ["type"] },
+              "then": {
+                "required": ["operator", "text"],
+                "properties": {
+                  "operator": { "enum": ["containsText", "notContains", "beginsWith", "endsWith"] }
+                },
+                "not": { "anyOf": [
+                  { "required": ["formula1"] }, { "required": ["formula2"] },
+                  { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] },
+                  { "required": ["minType"] }, { "required": ["midType"] }, { "required": ["maxType"] },
+                  { "required": ["minValue"] }, { "required": ["midValue"] }, { "required": ["maxValue"] }
+                ] },
+                "anyOf": [
+                  { "required": ["bold"] },
+                  { "required": ["italic"] },
+                  { "required": ["fontColor"] },
+                  { "required": ["fillColor"] },
+                  { "required": ["fillPattern"] },
+                  { "required": ["fillForegroundColor"] },
+                  { "required": ["fillBackgroundColor"] }
+                ]
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "dataBar" } }, "required": ["type"] },
+              "then": {
+                "properties": {
+                  "props": {
+                    "properties": {
+                      "fillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                      "borderColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                      "negativeFillColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                      "negativeBorderColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                      "axisColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+                    }
+                  }
+                },
+                "not": { "anyOf": [
+                  { "required": ["midColor"] }, { "required": ["midType"] }, { "required": ["midValue"] },
+                  { "required": ["operator"] }, { "required": ["text"] },
+                  { "required": ["formula1"] }, { "required": ["formula2"] },
+                  { "required": ["bold"] }, { "required": ["italic"] },
+                  { "required": ["fontColor"] }, { "required": ["stopIfTrue"] },
+                  { "required": ["fillPattern"] }, { "required": ["fillForegroundColor"] }, { "required": ["fillBackgroundColor"] },
+                  { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] },
+                  { "required": ["icons"] }, { "required": ["iconType"] }, { "required": ["reverse"] }, { "required": ["showIconsOnly"] }
+                ] }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "iconSet" } }, "required": ["type"] },
+              "then": {
+                "not": { "anyOf": [
+                  { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] },
+                  { "required": ["minType"] }, { "required": ["midType"] }, { "required": ["maxType"] },
+                  { "required": ["minValue"] }, { "required": ["midValue"] }, { "required": ["maxValue"] },
+                  { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] },
+                  { "required": ["text"] }, { "required": ["bold"] }, { "required": ["italic"] },
+                  { "required": ["fontColor"] }, { "required": ["fillColor"] },
+                  { "required": ["fillPattern"] }, { "required": ["fillForegroundColor"] }, { "required": ["fillBackgroundColor"] },
+                  { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] },
+                  { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] },
+                  { "required": ["negativeFillColor"] }, { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] },
+                  { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] },
+                  { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] }
+                ] }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "top10" } }, "required": ["type"] },
+              "then": {
+                "not": { "anyOf": [
+                  { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] },
+                  { "required": ["minType"] }, { "required": ["midType"] }, { "required": ["maxType"] },
+                  { "required": ["minValue"] }, { "required": ["midValue"] }, { "required": ["maxValue"] },
+                  { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] },
+                  { "required": ["text"] }, { "required": ["barOnly"] }, { "required": ["solidFill"] },
+                  { "required": ["border"] }, { "required": ["direction"] }, { "required": ["axisPosition"] },
+                  { "required": ["borderColor"] }, { "required": ["negativeFillColor"] },
+                  { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] },
+                  { "required": ["iconType"] }, { "required": ["reverse"] },
+                  { "required": ["showIconsOnly"] }, { "required": ["icons"] }
+                ] }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "average" } }, "required": ["type"] },
+              "then": { "properties": { "rule": { "enum": ["aboveAverage", "belowAverage", "equalOrAboveAverage", "equalOrBelowAverage", "oneStdDevAbove", "oneStdDevBelow", "twoStdDevAbove", "twoStdDevBelow", "threeStdDevAbove", "threeStdDevBelow"] } }, "not": { "anyOf": [{ "required": ["rank"] }, { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] }, { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["text"] }, { "required": ["icons"] }, { "required": ["iconType"] }, { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] }, { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] }, { "required": ["negativeFillColor"] }, { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] }] } }
+            },
+            {
+              "if": { "properties": { "type": { "const": "date" } }, "required": ["type"] },
+              "then": { "properties": { "rule": { "enum": ["yesterday", "today", "tomorrow", "last7Days", "lastWeek", "thisWeek", "nextWeek", "lastMonth", "thisMonth", "nextMonth"] } }, "not": { "anyOf": [{ "required": ["rank"] }, { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] }, { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["text"] }, { "required": ["icons"] }, { "required": ["iconType"] }, { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] }, { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] }, { "required": ["negativeFillColor"] }, { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] }] } }
+            },
+            {
+              "if": { "properties": { "type": { "const": "blank" } }, "required": ["type"] },
+              "then": { "properties": { "rule": { "enum": ["blank", "nonBlank"] } }, "not": { "anyOf": [{ "required": ["rank"] }, { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] }, { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["text"] }, { "required": ["icons"] }, { "required": ["iconType"] }, { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] }, { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] }, { "required": ["negativeFillColor"] }, { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] }] } }
+            },
+            {
+              "if": { "properties": { "type": { "const": "error" } }, "required": ["type"] },
+              "then": { "properties": { "rule": { "enum": ["error", "nonError"] } }, "not": { "anyOf": [{ "required": ["rank"] }, { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] }, { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["text"] }, { "required": ["icons"] }, { "required": ["iconType"] }, { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] }, { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] }, { "required": ["negativeFillColor"] }, { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] }] } }
+            },
+            {
+              "if": { "properties": { "type": { "const": "duplicate" } }, "required": ["type"] },
+              "then": { "properties": { "rule": { "enum": ["duplicate", "unique"] } }, "not": { "anyOf": [{ "required": ["rank"] }, { "required": ["minColor"] }, { "required": ["midColor"] }, { "required": ["maxColor"] }, { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] }, { "required": ["text"] }, { "required": ["icons"] }, { "required": ["iconType"] }, { "required": ["barOnly"] }, { "required": ["solidFill"] }, { "required": ["border"] }, { "required": ["direction"] }, { "required": ["axisPosition"] }, { "required": ["borderColor"] }, { "required": ["negativeFillColor"] }, { "required": ["negativeBorderColor"] }, { "required": ["axisColor"] }] } }
+            },
+            {
+              "if": { "properties": { "type": { "enum": ["colorScale2", "colorScale3", "cellIs", "formula", "text", "dataBar", "iconSet"] } }, "required": ["type"] },
+              "then": { "not": { "anyOf": [{ "required": ["rule"] }, { "required": ["rank"] }] } }
+            },
+            {
+              "if": { "properties": { "type": { "const": "top10" }, "rule": { "enum": ["topPercent", "bottomPercent"] } }, "required": ["type", "rule"] },
+              "then": { "properties": { "rank": { "maximum": 100 } } }
+            },
+            {
+              "if": {
+                "properties": {
+                  "type": { "const": "iconSet" },
+                  "icons": {
+                    "contains": {
+                      "anyOf": [
+                        { "required": ["iconType"] },
+                        { "required": ["iconIndex"] },
+                        { "required": ["noIcon"] }
+                      ]
+                    }
+                  }
+                },
+                "required": ["type", "icons"]
+              },
+              "then": {
+                "properties": {
+                  "reverse": { "const": false }
+                }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "const": "cellIs" } }, "required": ["type"] },
+              "then": {
+                "properties": {
+                  "operator": { "enum": ["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual", "between", "notBetween"] }
+                }
+              }
+            },
+            {
+              "if": { "properties": { "type": { "enum": ["colorScale2", "colorScale3"] } }, "required": ["type"] },
+              "then": { "not": { "anyOf": [
+                { "required": ["operator"] }, { "required": ["formula1"] }, { "required": ["formula2"] },
+                { "required": ["bold"] }, { "required": ["italic"] }, { "required": ["fontColor"] }, { "required": ["fillColor"] }
+              ] } }
+            },
+            {
+              "if": { "properties": { "operator": { "enum": ["between", "notBetween"] } }, "required": ["operator"] },
+              "then": { "required": ["formula2"] }
+            },
+            {
+              "if": { "properties": { "operator": { "enum": ["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"] } }, "required": ["operator"] },
+              "then": { "not": { "required": ["formula2"] } }
+            },
+            {
+              "if": { "properties": { "minType": { "enum": ["number", "percent", "percentile", "formula"] } }, "required": ["minType"] },
+              "then": { "required": ["minValue"] }
+            },
+            {
+              "if": { "properties": { "midType": { "enum": ["number", "percent", "percentile", "formula"] } }, "required": ["midType"] },
+              "then": { "required": ["midValue"] }
+            },
+            {
+              "if": { "properties": { "maxType": { "enum": ["number", "percent", "percentile", "formula"] } }, "required": ["maxType"] },
+              "then": { "required": ["maxValue"] }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "maxItems": 0 }
+      },
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Row" },
+        "props": {
+          "type": "object",
+          "properties": {
+            "height": { "type": "number", "minimum": 0.75, "maximum": 409.5 },
+            "hidden": { "type": "boolean" },
+            "collapsed": { "type": "boolean" },
+            "outlineLevel": { "type": "integer", "minimum": 1, "maximum": 7 }
+          },
+          "allOf": [{ "$ref": "#/$defs/formatProps" }],
+          "unevaluatedProperties": false
+        },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/cell" } }
+      },
+      "additionalProperties": false
+    },
+    "cell": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "Cell" },
+        "props": {
+          "type": "object",
+          "properties": {
+            "value": { "$ref": "#/$defs/scalar" },
+            "formula": { "type": "string", "minLength": 1 },
+            "formulaResult": {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" },
+                { "type": "null" }
+              ]
+            },
+            "arrayFormulaRange": { "type": "string", "minLength": 3, "maxLength": 25, "pattern": "^\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}:\\$?[A-Za-z]{1,3}\\$?[1-9][0-9]{0,6}$" },
+            "dynamicArray": { "type": "boolean" },
+            "checkbox": { "type": "boolean" },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?)?$"
+            },
+            "hyperlink": { "type": "string", "minLength": 1, "maxLength": 2080 },
+            "hyperlinkTooltip": { "type": "string" },
+            "rowSpan": { "type": "integer", "minimum": 1, "maximum": 1048576 },
+            "columnSpan": { "type": "integer", "minimum": 1, "maximum": 16384 },
+            "bold": { "type": "boolean" },
+            "italic": { "type": "boolean" },
+            "horizontalAlign": { "enum": ["left", "center", "centerAcross", "right", "justify", "distributed"] },
+            "verticalAlign": { "enum": ["top", "center", "bottom", "justify", "distributed"] },
+            "indent": { "type": "integer", "minimum": 1, "maximum": 255 },
+            "wrapText": { "type": "boolean" },
+            "shrinkToFit": { "type": "boolean" },
+            "textRotation": { "anyOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "const": 270 }] },
+            "readingDirection": { "enum": ["leftToRight", "rightToLeft"] },
+            "quotePrefix": { "type": "boolean" },
+            "locked": { "type": "boolean" },
+            "formulaHidden": { "type": "boolean" },
+            "numberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "fillColor": { "$ref": "#/$defs/styleColor" },
+            "fillPattern": { "enum": ["none", "solid", "mediumGray", "darkGray", "lightGray", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis", "lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "gray125", "gray0625"] },
+            "fillForegroundColor": { "$ref": "#/$defs/styleColor" },
+            "fillBackgroundColor": { "$ref": "#/$defs/styleColor" },
+            "fontColor": { "$ref": "#/$defs/styleColor" },
+            "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "fontSize": { "type": "number", "minimum": 1, "maximum": 409 },
+            "fontFamily": { "type": "integer", "minimum": 0, "maximum": 5 },
+            "fontCharset": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "underline": { "enum": ["single", "double", "singleAccounting", "doubleAccounting"] },
+            "strikethrough": { "type": "boolean" },
+            "script": { "enum": ["superscript", "subscript"] },
+            "borderTop": { "$ref": "#/$defs/borderStyle" },
+            "borderRight": { "$ref": "#/$defs/borderStyle" },
+            "borderBottom": { "$ref": "#/$defs/borderStyle" },
+            "borderLeft": { "$ref": "#/$defs/borderStyle" },
+            "borderTopColor": { "$ref": "#/$defs/styleColor" },
+            "borderRightColor": { "$ref": "#/$defs/styleColor" },
+            "borderBottomColor": { "$ref": "#/$defs/styleColor" },
+            "borderLeftColor": { "$ref": "#/$defs/styleColor" },
+            "borderDiagonal": { "$ref": "#/$defs/borderStyle" },
+            "borderDiagonalColor": { "$ref": "#/$defs/styleColor" },
+            "borderDiagonalType": { "enum": ["up", "down", "upDown"] }
+          },
+          "not": {
+            "properties": {
+              "wrapText": { "const": true },
+              "shrinkToFit": { "const": true }
+            },
+            "required": ["wrapText", "shrinkToFit"]
+          },
+          "allOf": [
+            {
+              "not": {
+                "anyOf": [
+                  { "required": ["fillColor", "fillPattern"] },
+                  { "required": ["fillColor", "fillForegroundColor"] },
+                  { "required": ["fillColor", "fillBackgroundColor"] },
+                  { "required": ["fillForegroundColor"], "not": { "required": ["fillPattern"] } },
+                  { "required": ["fillBackgroundColor"], "not": { "required": ["fillPattern"] } },
+                  { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillForegroundColor"] },
+                  { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillBackgroundColor"] }
+                ]
+              }
+            },
+            {
+              "if": { "required": ["indent"] },
+              "then": {
+                "required": ["horizontalAlign"],
+                "properties": {
+                  "horizontalAlign": { "enum": ["left", "right", "distributed"] }
+                }
+              }
+            },
+            {
+              "not": {
+                "properties": {
+                  "horizontalAlign": { "enum": ["distributed", "justify"] },
+                  "shrinkToFit": { "const": true }
+                },
+                "required": ["horizontalAlign", "shrinkToFit"]
+              }
+            }
+          ],
+          "additionalProperties": false
+        },
+        "children": {
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/scalar" }, { "$ref": "#/$defs/textRun" }] }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "props": { "properties": { "dynamicArray": { "const": true } }, "required": ["dynamicArray"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "required": ["formula"],
+                "not": { "anyOf": [{ "required": ["value"] }, { "required": ["date"] }, { "required": ["hyperlink"] }, { "required": ["formulaResult"] }, { "required": ["rowSpan"] }, { "required": ["columnSpan"] }] }
+              },
+              "children": { "maxItems": 0 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "props": { "required": ["arrayFormulaRange"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "required": ["formula"],
+                "not": { "anyOf": [{ "required": ["value"] }, { "required": ["date"] }, { "required": ["hyperlink"] }, { "required": ["formulaResult"] }, { "required": ["rowSpan"] }, { "required": ["columnSpan"] }] }
+              },
+              "children": { "maxItems": 0 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "children": { "contains": { "$ref": "#/$defs/textRun" } } }, "required": ["children"] },
+          "then": {
+            "properties": { "children": { "minItems": 1, "items": { "$ref": "#/$defs/textRun" } } },
+            "not": { "properties": { "props": { "anyOf": [{ "required": ["value"] }, { "required": ["formula"] }, { "required": ["formulaResult"] }, { "required": ["date"] }, { "required": ["hyperlink"] }, { "required": ["hyperlinkTooltip"] }] } }, "required": ["props"] }
+          }
+        },
+        {
+          "if": {
+            "properties": { "props": { "required": ["hyperlink"] } },
+            "required": ["props"]
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "not": { "anyOf": [{ "required": ["formula"] }, { "required": ["date"] }] }
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "props": { "properties": { "value": { "type": "string" } }, "required": ["value"] },
+                  "children": { "maxItems": 0 }
+                }
+              },
+              {
+                "properties": {
+                  "props": { "not": { "required": ["value"] } },
+                  "children": { "minItems": 1, "maxItems": 1, "items": { "type": "string" } }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": { "properties": { "props": { "required": ["hyperlinkTooltip"] } }, "required": ["props"] },
+          "then": { "properties": { "props": { "required": ["hyperlink"] } } }
+        },
+        {
+          "if": { "properties": { "props": { "required": ["formulaResult"] } }, "required": ["props"] },
+          "then": {
+            "properties": {
+              "props": {
+                "required": ["formula"],
+                "not": { "anyOf": [{ "required": ["arrayFormulaRange"] }, { "properties": { "dynamicArray": { "const": true } }, "required": ["dynamicArray"] }] }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "textRun": {
+      "type": "object",
+      "required": ["type", "props", "children"],
+      "properties": {
+        "source": { "$ref": "#/$defs/source" },
+        "type": { "const": "TextRun" },
+        "props": {
+          "type": "object",
+          "properties": {
+            "bold": { "type": "boolean" },
+            "italic": { "type": "boolean" },
+            "fontColor": { "$ref": "#/$defs/styleColor" },
+            "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "fontSize": { "type": "number", "minimum": 1, "maximum": 409 },
+            "fontFamily": { "type": "integer", "minimum": 0, "maximum": 5 },
+            "fontCharset": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "fontScheme": { "enum": ["none", "body", "headings"] },
+            "underline": { "enum": ["single", "double", "singleAccounting", "doubleAccounting"] },
+            "strikethrough": { "type": "boolean" },
+            "script": { "enum": ["superscript", "subscript"] }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "minItems": 1, "maxItems": 1, "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "formatProps": {
+      "type": "object",
+      "properties": {
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "horizontalAlign": { "enum": ["left", "center", "centerAcross", "right", "justify", "distributed"] },
+        "verticalAlign": { "enum": ["top", "center", "bottom", "justify", "distributed"] },
+        "indent": { "type": "integer", "minimum": 1, "maximum": 255 },
+        "wrapText": { "type": "boolean" },
+        "shrinkToFit": { "type": "boolean" },
+        "textRotation": { "anyOf": [{ "type": "integer", "minimum": -90, "maximum": 90 }, { "const": 270 }] },
+        "readingDirection": { "enum": ["leftToRight", "rightToLeft"] },
+        "quotePrefix": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "formulaHidden": { "type": "boolean" },
+        "numberFormat": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "fillColor": { "$ref": "#/$defs/styleColor" },
+        "fillPattern": { "enum": ["none", "solid", "mediumGray", "darkGray", "lightGray", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis", "lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "gray125", "gray0625"] },
+        "fillForegroundColor": { "$ref": "#/$defs/styleColor" },
+        "fillBackgroundColor": { "$ref": "#/$defs/styleColor" },
+        "fontColor": { "$ref": "#/$defs/styleColor" },
+        "fontName": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "fontSize": { "type": "number", "minimum": 1, "maximum": 409 },
+        "fontFamily": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "fontCharset": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "fontScheme": { "enum": ["none", "body", "headings"] },
+        "underline": { "enum": ["single", "double", "singleAccounting", "doubleAccounting"] },
+        "strikethrough": { "type": "boolean" },
+        "script": { "enum": ["superscript", "subscript"] },
+        "borderTop": { "$ref": "#/$defs/borderStyle" },
+        "borderRight": { "$ref": "#/$defs/borderStyle" },
+        "borderBottom": { "$ref": "#/$defs/borderStyle" },
+        "borderLeft": { "$ref": "#/$defs/borderStyle" },
+        "borderTopColor": { "$ref": "#/$defs/styleColor" },
+        "borderRightColor": { "$ref": "#/$defs/styleColor" },
+        "borderBottomColor": { "$ref": "#/$defs/styleColor" },
+        "borderLeftColor": { "$ref": "#/$defs/styleColor" },
+        "borderDiagonal": { "$ref": "#/$defs/borderStyle" },
+        "borderDiagonalColor": { "$ref": "#/$defs/styleColor" },
+        "borderDiagonalType": { "enum": ["up", "down", "upDown"] }
+      },
+      "not": {
+        "properties": {
+          "wrapText": { "const": true },
+          "shrinkToFit": { "const": true }
+        },
+        "required": ["wrapText", "shrinkToFit"]
+      },
+      "allOf": [
+        {
+          "not": {
+            "anyOf": [
+              { "required": ["fillColor", "fillPattern"] },
+              { "required": ["fillColor", "fillForegroundColor"] },
+              { "required": ["fillColor", "fillBackgroundColor"] },
+              { "required": ["fillForegroundColor"], "not": { "required": ["fillPattern"] } },
+              { "required": ["fillBackgroundColor"], "not": { "required": ["fillPattern"] } },
+              { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillForegroundColor"] },
+              { "properties": { "fillPattern": { "const": "none" } }, "required": ["fillPattern", "fillBackgroundColor"] }
+            ]
+          }
+        },
+        {
+          "if": { "required": ["indent"] },
+          "then": {
+            "required": ["horizontalAlign"],
+            "properties": { "horizontalAlign": { "enum": ["left", "right", "distributed"] } }
+          }
+        },
+        {
+          "not": {
+            "properties": {
+              "horizontalAlign": { "enum": ["distributed", "justify"] },
+              "shrinkToFit": { "const": true }
+            },
+            "required": ["horizontalAlign", "shrinkToFit"]
+          }
+        }
+      ]
+    },
+    "scalar": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" }
+      ]
+    },
+    "borderStyle": {
+      "enum": ["none", "thin", "medium", "dashed", "dotted", "thick", "double", "hair", "mediumDashed", "dashDot", "mediumDashDot", "dashDotDot", "mediumDashDotDot", "slantDashDot"]
+    }
+  }
+}
