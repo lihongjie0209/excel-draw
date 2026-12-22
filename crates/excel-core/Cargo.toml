@@ -17,5 +17,6 @@ zip = {version="8.6",default-features=false,features=["deflate"]}
 oxc = { version = "=0.152.0", features = ["semantic", "transformer", "codegen"] }
 rquickjs = { version = "0.14", features = ["loader"] }
 anyhow = "1"
+ironcalc_base = "=0.9.1"
 [dev-dependencies]
 tempfile = "3"

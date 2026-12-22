@@ -1,0 +1,4 @@
+interface:
+  display_name: "Excel Draw"
+  short_description: "用 TSX 和 JSON 生成可编辑的 Excel 报表，校验公式、样式与单元格布局"
+  default_prompt: "使用 $excel-draw 将给定数据编译为可编辑的 Excel 报表并核对关键公式。"

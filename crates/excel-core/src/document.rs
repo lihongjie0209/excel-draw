@@ -54,19 +54,91 @@ pub(crate) fn positions<'a>(
 
 /// Validated, immutable workbook. Preview and export never execute JSX again.
 #[derive(Debug)]
-pub struct Document(IrEnvelope);
+pub struct Document(IrEnvelope, std::sync::OnceLock<Analysis>);
+#[derive(Debug)]
+pub(crate) struct Analysis {
+    pub view: Value,
+    pub cache: crate::calculate::Cache,
+}
 impl Document {
     pub fn from_ir(ir: IrEnvelope) -> Result<Self> {
         ir.validate()?;
-        Ok(Self(ir))
+        Ok(Self(ir, Default::default()))
     }
     pub fn ir(&self) -> &IrEnvelope {
         &self.0
     }
     pub fn xlsx(&self) -> crate::Result<Vec<u8>> {
-        codec::compile(&self.0)
+        let mut export = self.0.clone();
+        let mut sheets = self.analysis(None).view["sheets"]
+            .as_array()
+            .unwrap()
+            .iter();
+        for sheet in &mut export.workbook.children {
+            if sheet["type"] != "Worksheet" && sheet["type"] != "Chartsheet" {
+                continue;
+            }
+            let page = sheets.next().unwrap();
+            let mut rows = page["rows"].as_array().unwrap().iter();
+            for row in sheet["children"]
+                .as_array_mut()
+                .into_iter()
+                .flatten()
+                .filter(|v| v["type"] == "Row")
+            {
+                let computed = rows.next().unwrap();
+                for (i, cell) in row["children"]
+                    .as_array_mut()
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                {
+                    let data = &computed["cells"][i];
+                    let p = &mut cell["props"];
+                    if let Some(base) = data["baseStyle"].as_object() {
+                        if p.is_null() {
+                            *p = json!({});
+                        }
+                        let props = p.as_object_mut().unwrap();
+                        props.retain(|k, _| {
+                            !crate::validation::FORMAT_PROPERTIES.contains(&k.as_str())
+                        });
+                        props.extend(base.clone());
+                    }
+                    if p["formula"].is_string()
+                        && !p["arrayFormulaRange"].is_string()
+                        && p["dynamicArray"] != true
+                        && (data["calculationError"].is_null()
+                            || matches!(
+                                data["calculationError"].as_str(),
+                                Some("#DIV/0!" | "#N/A" | "#NULL!" | "#NUM!" | "#REF!" | "#VALUE!")
+                            ))
+                        && !data["value"].is_null()
+                    {
+                        p["formulaResult"] = data["value"].clone();
+                    }
+                }
+            }
+        }
+        codec::compile(&export)
     }
     pub fn preview(&self) -> Value {
+        self.analysis(None).view.clone()
+    }
+    pub fn snapshot(&self) -> &Value {
+        &self.analysis(None).view
+    }
+    pub(crate) fn analysis(&self, previous: Option<&crate::calculate::Cache>) -> &Analysis {
+        self.1.get_or_init(|| {
+            let mut view = self.project_grid();
+            let cache = crate::calculate::calculate(&mut view, previous);
+            for sheet in view["sheets"].as_array_mut().unwrap() {
+                crate::layout::layout(sheet);
+            }
+            Analysis { view, cache }
+        })
+    }
+    fn project_grid(&self) -> Value {
         let mut sheets = Vec::new();
         let mut metadata = Vec::new();
         for sheet in &self.0.workbook.children {

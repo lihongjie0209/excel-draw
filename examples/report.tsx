@@ -8,8 +8,6 @@ export default function Report(input?: Monthly[]) {
   const data = input ?? sample;
   if (!data.length) throw new Error("请至少提供一个月的数据");
   const last = data.length + 2;
-  const sum = (field: keyof Omit<Monthly,"month">) => data.reduce((v, r) => v + r[field], 0);
-  const totals = [sum("plan"), sum("actual"), sum("cost"), sum("actual") - sum("cost")];
   const columns = ["B","C","D","E"];
   const labels = ["目标收入", "实际收入", "成本", "毛利"];
   return <Workbook title="经营分析示例">
@@ -24,8 +22,8 @@ export default function Report(input?: Monthly[]) {
           horizontalAlign="center" verticalAlign="center">{name}</Cell>)}</Row>
       <Row height={32}>
         <Cell columnSpan={3} {...total}>累计（元）</Cell>
-        {columns.map((col,i) =>
-          <Cell columnSpan={2} {...total} {...amount} formula={`='明细'!${col}${last+1}`} formulaResult={totals[i]}/>)}
+        {columns.map(col =>
+          <Cell columnSpan={2} {...total} {...amount} formula={`='明细'!${col}${last+1}`}/>)}
       </Row>
     </Worksheet>
     <Worksheet name="明细" showGridlines={false} freezeRows={2} autoFilter={`A2:E${last}`}>
@@ -37,13 +35,13 @@ export default function Report(input?: Monthly[]) {
         return <Row height={24}>
           <Cell {...style} horizontalAlign="center">{r.month}</Cell>
           {[r.plan,r.actual,r.cost].map(n => <Cell {...style} {...amount} value={n}/>)}
-          <Cell {...style} {...amount} formula={`=C${i+3}-D${i+3}`} formulaResult={r.actual-r.cost}/>
+          <Cell {...style} {...amount} formula={`=C${i+3}-D${i+3}`}/>
         </Row>;
       })}
       <Row height={30}>
         <Cell {...total}>合计</Cell>
-        {columns.map((col,i) => <Cell {...amount} {...total}
-          formula={`=SUM(${col}3:${col}${last})`} formulaResult={totals[i]}/>)}
+        {columns.map(col => <Cell {...amount} {...total}
+          formula={`=SUM(${col}3:${col}${last})`}/>)}
       </Row>
     </Worksheet>
   </Workbook>;

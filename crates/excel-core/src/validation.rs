@@ -244,7 +244,7 @@ pub struct Node {
     pub children: Vec<Value>,
 }
 
-const FORMAT_PROPERTIES: &[&str] = &[
+pub(crate) const FORMAT_PROPERTIES: &[&str] = &[
     "bold",
     "italic",
     "horizontalAlign",

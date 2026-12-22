@@ -8,7 +8,7 @@
 
 ```sh
 cargo build --locked
-cargo run -- check examples/report.tsx
+cargo run -- check examples/report.tsx --strict
 cargo run -- preview examples/report.tsx > preview.json
 cargo run -- build examples/report.tsx -o report.xlsx
 cargo run -- reverse report.xlsx -o copy.tsx
@@ -27,7 +27,7 @@ export default <Workbook>
     {["茶", "咖啡"].map((item, i) =>
       <Row><Cell>{item}</Cell><Cell value={i+1} /></Row>
     )}
-    <Row><Cell>合计</Cell><Cell formula="=SUM(B2:B3)" formulaResult={3} /></Row>
+    <Row><Cell>合计</Cell><Cell formula="=SUM(B2:B3)" /></Row>
   </Worksheet>
 </Workbook>;
 ```
@@ -59,15 +59,35 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-一个工作区对应一个长期持有的 Project，按规范路径和源码缓存 OXC 转译结果。每次编译创建新的 QuickJS 上下文并重新求值，避免残留模块状态。Document 保存校验过的 IR，预览、导出不重新执行脚本。编辑器可以保留上次成功的 Document，按变更序号丢弃迟到结果。当前只复用模块转译，尚未做单元格级增量重算。
+## 计算、预览与增量更新
 
-### 预览数据 v1
+一个工作区长期持有一个 Project。它按规范路径和源码复用 OXC 转译结果，每次编译创建新的 QuickJS 上下文。Document 保存校验过的 IR 和首次分析结果。可直接借用 `snapshot()`，`preview()` 返回 JSON 副本。导出与预览共享同一次计算，无须重新执行脚本。
 
-- `sheets` 依次列出 Worksheet 和 Chartsheet，包含 `name`、`props`、`rows`、`merges` 和 `objects`。图表、列宽、条件格式等非行节点保存在 objects。rowCount 和 columnCount 描述显式网格及合并或数组覆盖的范围，不含图表的视觉占位。
-- `rows[].index` 和 `cells[].column` 从 1 开始。格子带有 A1 地址、原始 props 和 children。值来自 props.value 或子节点，公式及用户传入的缓存值分别在 props.formula 和 props.formulaResult。没有内置 Excel 公式计算器。工作簿在 Excel 中可重算。
-- `source` 可用于跳转到相对文件、行号和列号。同一个循环或共享组件产生的多个格子可以共享源码位置，选择时还应记录表名和地址。
-- `preview` 提供结构化模型，不负责排版图片、计算条件格式的最终颜色或复刻 Excel 字体度量。Web UI 属于后续阶段。
-- `Document::ir()` 对应 [IR 协议](spec/ir-v1.schema.json)。[DSL 参考](docs/dsl.md) 说明详细属性。check 检查 DSL 语义，写入兼容性仍需用 build 验证。
+- `sheets` 中每张表包含 `grid`、`rows`、`merges` 和 `objects`。grid 记录行高、列宽、冻结行列和网格范围。普通宽高使用 96 dpi 像素，隐藏行列占零像素。自动列宽为估算值。图表、列定义和条件格式等位于 objects，不参与数据网格边界计算。
+- `rows[].index` 和 `cells[].column` 从 1 开始。每格有 A1 地址、原始 props 和 children、相对源码位置 source、计算值 value、格式化文本 display、样式 style 和合并后的像素范围 rect。基础样式按列、行、单元格顺序覆盖。数值常量的 cellIs 条件格式可以修改显示样式，其他规则保留原声明。主题色、复杂自定义格式、文字自动换行及图表的最终呈现以 Excel 为准。
+- IronCalc 计算常用标量公式和跨表引用。成功计算的值会更新 XLSX 的缓存，保留原生公式。计算错误位于 diagnostics 和单元格 calculationError。未支持的公式、循环引用和数组溢出需要在 Excel 中复核。未能计算时可能保留源缓存或写入默认值。不要把这些值视为已验证的计算结果。
+- `check --strict` 遇到公式诊断返回非零退出码。默认 check 输出诊断，允许未支持的 Excel 函数。写入兼容性另用 build 验证。`Document::ir()` 对应 [IR 协议](spec/ir-v1.schema.json)，属性见 [DSL 参考](docs/dsl.md)。
+
+### 编辑器调用
+
+```rust
+let mut session = excel_draw_core::Session::default();
+let first = session.update(project.compile("report.tsx", &initial_data)?);
+let patch = session.update(project.compile("report.tsx", &changed_data)?);
+let bytes = session.current().unwrap().xlsx()?;
+```
+
+将尚未预览过的新文档交给 Session。修改数据时，常用标量公式依据单元格和范围依赖传递失效，未受影响的结果复用。动态引用、未知函数、数组和工作表结构变化会扩大重算范围。仍需重新求值 TSX、建立网格和比较快照。Session 不会跳过这些步骤。编译失败时无需更新 Session，旧快照可继续使用。
+
+首次返回 reset。后续响应包含 base、revision、calculation、diagnostics。客户端修订号匹配 base 后才应用 changes。index 是从 0 开始的工作表序号。结构变化时 replace 替换整张表，普通修改按行 index 覆盖后同步 length。工作簿级结构变化使用 reset。串行提交最新结果，避免旧任务覆盖新编辑。
+
+```sh
+cargo run -- diff examples/report.tsx examples/report.tsx --before-data examples/sales.json --after-data changed.json
+```
+
+## Excel Draw Skill
+
+见 [技能入口](skills/excel-draw/SKILL.md)。CLI 自带技能、参考资料和示例。运行 `excel-draw skill install ~/.agents/skills` 安装到新目录。已有同名目录时安装器会退出，避免覆盖改动。使用 `$excel-draw` 指定技能。
 
 ## 约束与验证
 

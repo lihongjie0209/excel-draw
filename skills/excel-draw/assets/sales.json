@@ -1,0 +1,8 @@
+[
+  {"month":"一月","plan":120000,"actual":126800,"cost":79100},
+  {"month":"二月","plan":110000,"actual":102600,"cost":69300},
+  {"month":"三月","plan":145000,"actual":159400,"cost":96200},
+  {"month":"四月","plan":150000,"actual":164000,"cost":98100},
+  {"month":"五月","plan":165000,"actual":156300,"cost":90900},
+  {"month":"六月","plan":180000,"actual":193600,"cost":114500}
+]

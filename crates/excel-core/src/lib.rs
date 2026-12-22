@@ -1,5 +1,9 @@
 //! Execute trusted workbook modules once, then project to JSON or native XLSX.
 //! No JS runtime or subprocess is needed after constructing a document.
+mod calculate;
+mod layout;
+mod session;
+pub use session::Session;
 mod validation;
 pub use validation::*;
 mod codec;

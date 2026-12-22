@@ -1,3 +1,4 @@
+mod skill;
 use anyhow::{Context, Result};
 use clap::{Args, Parser, Subcommand};
 use excel_draw_core::{Document, Project, reverse};
@@ -73,10 +74,37 @@ impl Output {
     }
 }
 #[derive(Subcommand)]
+enum SkillAction {
+    /// Write the bundled skill to PARENT/excel-draw
+    Install { parent: PathBuf },
+}
+#[derive(Subcommand)]
 enum Command {
+    /// Manage the bundled Excel Draw skill
+    Skill {
+        #[command(subcommand)]
+        action: SkillAction,
+    },
     /// Validate workbook semantics without writing files
     #[command(alias = "validate")]
-    Check(Input),
+    Check {
+        #[command(flatten)]
+        input: Input,
+        /// Return an error if a formula could not be evaluated
+        #[arg(long)]
+        strict: bool,
+    },
+    /// Return the incremental preview patch between two versions
+    Diff {
+        before: PathBuf,
+        after: PathBuf,
+        #[arg(long)]
+        root: Option<PathBuf>,
+        #[arg(long)]
+        before_data: Option<PathBuf>,
+        #[arg(long)]
+        after_data: Option<PathBuf>,
+    },
     /// Emit JSON rows, A1 addresses, formatting and source locations
     Preview(Input),
     /// Export an editable .xlsx workbook
@@ -101,7 +129,37 @@ enum Command {
 }
 fn main() -> Result<()> {
     match Cli::parse().command {
-        Command::Check(input) => {
+        Command::Skill {
+            action: SkillAction::Install { parent },
+        } => skill::install(&parent)?,
+        Command::Diff {
+            before,
+            after,
+            root,
+            before_data,
+            after_data,
+        } => {
+            let mut session = excel_draw_core::Session::default();
+            session.update(
+                Input {
+                    entry: before,
+                    data: before_data,
+                    root: root.clone(),
+                }
+                .evaluate()?,
+            );
+            let patch = session.update(
+                Input {
+                    entry: after,
+                    data: after_data,
+                    root,
+                }
+                .evaluate()?,
+            );
+            serde_json::to_writer(std::io::stdout().lock(), &patch)?;
+            println!();
+        }
+        Command::Check { input, strict } => {
             let doc = input.evaluate()?;
             let sheets: Vec<_> = doc
                 .ir()
@@ -111,10 +169,16 @@ fn main() -> Result<()> {
                 .filter(|s| matches!(s["type"].as_str(), Some("Worksheet" | "Chartsheet")))
                 .map(|s| &s["props"]["name"])
                 .collect();
-            println!("{}", serde_json::json!({"valid":true,"sheets":sheets}));
+            let snapshot = doc.snapshot();
+            let ok = snapshot["diagnostics"].as_array().unwrap().is_empty();
+            println!(
+                "{}",
+                serde_json::json!({"valid":!strict||ok,"sheets":sheets,"calculation":snapshot["calculation"],"diagnostics":snapshot["diagnostics"]})
+            );
+            anyhow::ensure!(!strict || ok, "formula diagnostics reported");
         }
         Command::Preview(input) => {
-            serde_json::to_writer(std::io::stdout().lock(), &input.evaluate()?.preview())?;
+            serde_json::to_writer(std::io::stdout().lock(), input.evaluate()?.snapshot())?;
             println!();
         }
         Command::Build { input, output } => output.write("xlsx", &input.evaluate()?.xlsx()?)?,

@@ -1954,9 +1954,10 @@ on a `Chartsheet`, it has no anchor and occupies the chart sheet canvas.
   ignored like ordinary JSX conditional output.
 - `formula` is an Excel formula string, with or without leading `=`; emitted
   formulas include `=`. `formulaResult?: string | number | boolean | null`
-  preserves the ordinary formula's cached result; `null` represents an empty
-  result, while omitting the property uses the writer's default result. The
-  writer does not calculate formulas. String results that look numeric or are
+  supplies a fallback cache. For normal scalar formulas Excel Draw evaluates
+  the model with IronCalc and writes computed results in preference to the
+  supplied cache. Check diagnostics before relying on external caches.
+  String results that look numeric or are
   `TRUE`/`FALSE` are rejected because the writer serializes those as numeric or
   boolean results; use a number/boolean result instead. Cached date-typed
   formula values and formula results combined with `arrayFormulaRange` are not
@@ -2005,7 +2006,11 @@ on a `Chartsheet`, it has no anchor and occupies the chart sheet canvas.
 - `excel-draw build <input.tsx> -o <output.xlsx> [--data <json>]`
 - `excel-draw reverse <input.xlsx> -o <output.tsx>`
 - `excel-draw check <input.tsx> [--data <json>]` evaluates and validates DSL,
-  but does not write an XLSX file.
+  but does not write an XLSX file. Add `--strict` to fail on formula diagnostics.
+- `excel-draw preview <input.tsx> [--data <json>]` emits a calculated snapshot.
+- `excel-draw diff <before.tsx> <after.tsx> [--before-data <json>] [--after-data <json>]`
+  emits a revision patch using a shared calculation session.
+- `excel-draw skill install <parent>` extracts the bundled skill.
 - `excel-draw spec [--json]` emits the machine-readable contract.
 - Errors identify the failing component/property and suggest a concrete repair.
   Reverse errors explain the source structure that cannot be represented; for
