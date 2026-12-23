@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/excel-core", "crates/excel-cli"]
+members = ["crates/excel-core"]
 resolver = "3"
 
 [workspace.package]
@@ -11,3 +11,26 @@ repository = "https://github.com/lihongjie0209/excel-draw"
 
 [profile.release]
 strip = true
+
+[package]
+name = "excel-draw"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Generate editable Excel workbooks from TSX, preview calculated spreadsheets, and reverse XLSX into JSX"
+readme = "README.md"
+include = ["src/**", "docs/**", "spec/**", "skills/**", "examples/**", "tests/skill.rs", "LICENSE", "README.md"]
+
+[dependencies]
+excel-draw-core = "=0.1.0"
+anyhow = "1"
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+tempfile = "3"
+
+# For development and coordinated releases only. Cargo removes patches
+# from published manifests. The packaged CLI uses the registry version.
+[patch.crates-io]
+excel-draw-core = { path = "crates/excel-core" }

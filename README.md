@@ -2,6 +2,16 @@
 
 用 JSX/TSX 和 JSON 数据生成可编辑的 Excel 工作簿。示例 [月度经营报表](examples/report.tsx) 使用共享组件生成两张中文表，包含原生柱状图、合并表头、筛选、冻结窗格、跨表引用和缓存公式结果。
 
+## 安装
+
+```sh
+cargo install excel-draw --version '=0.1.0' --locked
+excel-draw --version
+excel-draw skill install ~/.agents/skills
+```
+
+命令行程序、示例和 Skill 也可从 [GitHub Releases](https://github.com/lihongjie0209/excel-draw/releases) 下载。该项目使用 MIT 许可。
+
 ## 本地使用
 
 构建使用 Rust 1.96。运行 CLI 无需 Node.js、Office 或浏览器。下列命令从仓库根目录执行。
@@ -34,7 +44,16 @@ export default <Workbook>
 
 ## Rust 嵌入
 
-在依赖中通过路径引入 `crates/excel-core`，包名为 `excel-draw-core`。CLI 只解析参数和处理文件读写，服务端可直接使用以下 API。
+服务端依赖 [excel-draw-core](https://crates.io/crates/excel-draw-core) 的精确版本。
+
+```toml
+[dependencies]
+excel-draw-core = "=0.1.0"
+serde_json = "1"
+anyhow = "1"
+```
+
+CLI 只解析参数和处理文件读写，服务端可直接使用以下 API。
 
 ```rust
 use excel_draw_core::Project;

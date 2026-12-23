@@ -186,9 +186,9 @@ fn main() -> Result<()> {
         Command::Spec { json } => print!(
             "{}",
             if json {
-                include_str!("../../../spec/ir-v1.schema.json")
+                include_str!("../spec/ir-v1.schema.json")
             } else {
-                include_str!("../../../docs/dsl.md")
+                include_str!("../docs/dsl.md")
             }
         ),
     }

@@ -3,7 +3,7 @@ use anyhow::{Result, ensure};
 use std::{fs, path::Path};
 macro_rules! resources {
     ($($name:literal),+ $(,)?) => {
-        &[$(($name,include_str!(concat!("../../../skills/excel-draw/",$name)))),+]
+        &[$(($name,include_str!(concat!("../skills/excel-draw/",$name)))),+]
     };
 }
 const FILES: &[(&str, &str)] = resources![
