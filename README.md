@@ -117,3 +117,10 @@ cargo run -- diff examples/report.tsx examples/report.tsx --before-data examples
 ## 来源
 
 独立仓库。工作簿校验、OOXML 编解码、JSX 节点和测试样例改编自本地 xlsx-jsx（2f31383，原项目标注 MIT），仍接受其模块名。TSX 转换及相对模块加载参考本地 svg-draw 的 OXC / QuickJS 实现。两个源项目均不作为运行时依赖。
+
+## 发布
+
+- 推送到 main 和提交 PR 时运行工作区测试。标签发布还会构建 Windows x64、Linux x64 和 macOS ARM64 程序，每个平台都会运行真实报表测试。
+- 同步更新根 Cargo.toml 的工作区版本和精确依赖 `excel-draw-core`、Cargo.lock 及 README 安装示例。开发工作区使用 Cargo patch 协同验证未发布的核心，发布后的 CLI 只引用 crates.io 上的对应固定版本。
+- 在 main 提交版本变更后推送 `v<版本>` 标签。GitHub Actions 的 [release.yml](.github/workflows/release.yml) 通过 crates.io Trusted Publishing 先发布核心库，再验证并发布 CLI，随后在独立目录从注册表安装验收。两个包都授权给 `lihongjie0209/excel-draw` 的该工作流，无需长期 Token。
+- 同一标签允许重试。已发布版本会跳过上传。发布物包括三个原生程序包、独立 Skill 压缩包和 SHA256SUMS。
